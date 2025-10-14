@@ -57,7 +57,7 @@ const router = createRouter({
     {
       path: '/bracket',
       name: 'bracket',
-      component: () => import('../views/TournamentView.vue')
+      component: () => import('../components/DynamicBracket.vue')
     }
   ]
 })
