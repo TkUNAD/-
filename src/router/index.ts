@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useUserStore } from '../stores/user'
+import TournamentBracket from '../components/TournamentBracket.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -40,7 +41,7 @@ const router = createRouter({
     {
       path: '/tournament-view/:code',
       name: 'tournament-view',
-      component: () => import('../views/Tournament.vue')
+      component: () => import('../views/TournamentView.vue')
     },
     {
       path: '/login',
@@ -52,6 +53,11 @@ const router = createRouter({
       name: 'admin',
       component: () => import('../views/Admin.vue'),
       meta: { requiresAuth: true, adminOnly: true }
+    },
+    {
+      path: '/bracket',
+      name: 'bracket',
+      component: () => import('../views/TournamentView.vue')
     }
   ]
 })
@@ -81,6 +87,19 @@ router.beforeEach((to, from, next) => {
   } else {
     // 不需要登录，继续
     next()
+  }
+})
+
+// 全局后置钩子
+router.afterEach((to, from) => {
+  // 在路由切换完成后执行的操作
+  if (from.path === '/tournament' || from.path === '/bracket') {
+    // 从全屏对阵图页面切换出来时，确保清理任何可能的全局状态
+    document.body.style.overflow = 'auto' // 恢复滚动
+    // 强制重新计算布局
+    setTimeout(() => {
+      window.dispatchEvent(new Event('resize'))
+    }, 100)
   }
 })
 

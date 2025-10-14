@@ -1,0 +1,1101 @@
+<template>
+  <div class="tournament-bracket-container">
+    <div class="controls">
+      <button class="control-btn" @click="zoomIn">放大</button>
+      <button class="control-btn" @click="zoomOut">缩小</button>
+      <button class="control-btn" @click="resetZoom">重置</button>
+    </div>
+
+    <div 
+      class="tournament-bracket"
+      ref="bracketContainer"
+      @mousedown="startDrag"
+      @mousemove="onDrag"
+      @mouseup="stopDrag"
+      @mouseleave="stopDrag"
+      @wheel="onWheel"
+    >
+      <div 
+        class="bracket-content" 
+        :style="{ 
+          transform: `scale(${scale}) translate(${position.x}px, ${position.y}px)`,
+          transformOrigin: '0 0'
+        }"
+      >
+        <!-- 胜者组 -->
+        <div class="winners-bracket">
+          <h3 class="bracket-title">胜者组</h3>
+          <div class="battle-tree">
+            <ul>
+              <!-- 冠军 -->
+              <li>
+                <div class="member champion">冠军</div>
+                <ul>
+                  <!-- 决赛 -->
+                  <li>
+                    <ul>
+                      <!-- 半决赛1 -->
+                      <li>
+                        <div class="member">胜者组冠军</div>
+                        <ul>
+                          <!-- 四分之一决赛1 -->
+                          <li>
+                            <div class="member">胜者1</div>
+                            <ul>
+                              <!-- 八分之一决赛1 -->
+                              <li>
+                                <div class="member">胜者1</div>
+                                <ul>
+                                  <!-- 十六分之一决赛1 -->
+                                  <li>
+                                    <div class="member">胜者1</div>
+                                                                         <ul>
+                                      <li><div class="member vertical-text">选手1</div></li>
+                                      <li><div class="member vertical-text">选手2</div></li>
+                                    </ul>
+                                  </li>
+                                  <!-- 十六分之一决赛2 -->
+                                  <li>
+                                    <div class="member">胜者2</div>
+                                                                         <ul>
+                                      <li><div class="member vertical-text">选手3</div></li>
+                                      <li><div class="member vertical-text">选手4</div></li>
+                                    </ul>
+                                  </li>
+                                </ul>
+                              </li>
+                              <!-- 八分之一决赛2 -->
+                              <li>
+                                <div class="member">胜者3</div>
+                                <ul>
+                                  <!-- 十六分之一决赛3 -->
+                                  <li>
+                                    <div class="member">胜者3</div>
+                                                                         <ul>
+                                      <li><div class="member vertical-text">选手5</div></li>
+                                      <li><div class="member vertical-text">选手6</div></li>
+                                    </ul>
+                                  </li>
+                                  <!-- 十六分之一决赛4 -->
+                                  <li>
+                                    <div class="member">胜者4</div>
+                                                                         <ul>
+                                      <li><div class="member vertical-text">选手7</div></li>
+                                      <li><div class="member vertical-text">选手8</div></li>
+                                    </ul>
+                                  </li>
+                                </ul>
+                              </li>
+                            </ul>
+                          </li>
+                          <!-- 四分之一决赛2 -->
+                          <li>
+                            <div class="member">胜者5</div>
+                            <ul>
+                              <!-- 八分之一决赛3 -->
+                              <li>
+                                <div class="member">胜者5</div>
+                                <ul>
+                                  <!-- 十六分之一决赛5 -->
+                                  <li>
+                                    <div class="member">胜者5</div>
+                                                                         <ul>
+                                      <li><div class="member vertical-text">选手9</div></li>
+                                      <li><div class="member vertical-text">选手10</div></li>
+                                    </ul>
+                                  </li>
+                                  <!-- 十六分之一决赛6 -->
+                                  <li>
+                                    <div class="member">胜者6</div>
+                                                                         <ul>
+                                      <li><div class="member vertical-text">选手11</div></li>
+                                      <li><div class="member vertical-text">选手12</div></li>
+                                    </ul>
+                                  </li>
+                                </ul>
+                              </li>
+                              <!-- 八分之一决赛4 -->
+                              <li>
+                                <div class="member">胜者7</div>
+                                <ul>
+                                  <!-- 十六分之一决赛7 -->
+                                  <li>
+                                    <div class="member">胜者7</div>
+                                                                         <ul>
+                                      <li><div class="member vertical-text">选手13</div></li>
+                                      <li><div class="member vertical-text">选手14</div></li>
+                                    </ul>
+                                  </li>
+                                  <!-- 十六分之一决赛8 -->
+                                  <li>
+                                    <div class="member">胜者8</div>
+                                                                         <ul>
+                                      <li><div class="member vertical-text">选手15</div></li>
+                                      <li><div class="member vertical-text">选手16</div></li>
+                                    </ul>
+                                  </li>
+                                </ul>
+                              </li>
+                            </ul>
+                          </li>
+                        </ul>
+                      </li>
+                      <!-- 半决赛2 -->
+                      <li>
+                        <div class="member">胜者组亚军</div>
+                        <ul>
+                          <!-- 四分之一决赛3 -->
+                          <li>
+                            <div class="member">胜者9</div>
+                            <ul>
+                              <!-- 八分之一决赛5 -->
+                              <li>
+                                <div class="member">胜者9</div>
+                                <ul>
+                                  <!-- 十六分之一决赛9 -->
+                                  <li>
+                                    <div class="member">胜者9</div>
+                                                                         <ul>
+                                      <li><div class="member vertical-text">选手17</div></li>
+                                      <li><div class="member vertical-text">选手18</div></li>
+                                    </ul>
+                                  </li>
+                                  <!-- 十六分之一决赛10 -->
+                                  <li>
+                                    <div class="member">胜者10</div>
+                                                                         <ul>
+                                      <li><div class="member vertical-text">选手19</div></li>
+                                      <li><div class="member vertical-text">选手20</div></li>
+                                    </ul>
+                                  </li>
+                                </ul>
+                              </li>
+                              <!-- 八分之一决赛6 -->
+                              <li>
+                                <div class="member">胜者11</div>
+                                <ul>
+                                  <!-- 十六分之一决赛11 -->
+                                  <li>
+                                    <div class="member">胜者11</div>
+                                                                         <ul>
+                                      <li><div class="member vertical-text">选手21</div></li>
+                                      <li><div class="member vertical-text">选手22</div></li>
+                                    </ul>
+                                  </li>
+                                  <!-- 十六分之一决赛12 -->
+                                  <li>
+                                    <div class="member">胜者12</div>
+                                                                         <ul>
+                                      <li><div class="member vertical-text">选手23</div></li>
+                                      <li><div class="member vertical-text">选手24</div></li>
+                                    </ul>
+                                  </li>
+                                </ul>
+                              </li>
+                            </ul>
+                          </li>
+                          <!-- 四分之一决赛4 -->
+                          <li>
+                            <div class="member">胜者13</div>
+                            <ul>
+                              <!-- 八分之一决赛7 -->
+                              <li>
+                                <div class="member">胜者13</div>
+                                <ul>
+                                  <!-- 十六分之一决赛13 -->
+                                  <li>
+                                    <div class="member">胜者13</div>
+                                                                         <ul>
+                                      <li><div class="member vertical-text">选手25</div></li>
+                                      <li><div class="member vertical-text">选手26</div></li>
+                                    </ul>
+                                  </li>
+                                  <!-- 十六分之一决赛14 -->
+                                  <li>
+                                    <div class="member">胜者14</div>
+                                                                         <ul>
+                                      <li><div class="member vertical-text">选手27</div></li>
+                                      <li><div class="member vertical-text">选手28</div></li>
+                                    </ul>
+                                  </li>
+                                </ul>
+                              </li>
+                              <!-- 八分之一决赛8 -->
+                              <li>
+                                <div class="member">胜者15</div>
+                                <ul>
+                                  <!-- 十六分之一决赛15 -->
+                                  <li>
+                                    <div class="member">胜者15</div>
+                                                                         <ul>
+                                      <li><div class="member vertical-text">选手29</div></li>
+                                      <li><div class="member vertical-text">选手30</div></li>
+                                    </ul>
+                                  </li>
+                                  <!-- 十六分之一决赛16 -->
+                                  <li>
+                                    <div class="member">胜者16</div>
+                                                                         <ul>
+                                      <li><div class="member vertical-text">选手31</div></li>
+                                      <li><div class="member vertical-text">选手32</div></li>
+                                    </ul>
+                                  </li>
+                                </ul>
+                              </li>
+                            </ul>
+                          </li>
+                        </ul>
+                      </li>
+                    </ul>
+                  </li>
+                </ul>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 败者组 -->
+        <div class="losers-bracket">
+          <h3 class="bracket-title">败者组</h3>
+          
+          <!-- 修改败者组第一轮结构，使用树状结构连接32名选手 -->
+          <div class="losers-first-round">
+            <div class="battle-tree losers-tree">
+              <ul>
+                <!-- 第一轮 16场比赛 -->
+                <li>
+                  <div class="member">第一轮</div>
+                  <ul>
+                    <!-- 第1场 -->
+                    <li>
+                      <div class="member">败者L1-1</div>
+                      <ul>
+                        <li><div class="member vertical-text">败者1</div></li>
+                        <li><div class="member vertical-text">败者2</div></li>
+                      </ul>
+                    </li>
+                    <!-- 第2场 -->
+                    <li>
+                      <div class="member">败者L1-2</div>
+                      <ul>
+                        <li><div class="member vertical-text">败者3</div></li>
+                        <li><div class="member vertical-text">败者4</div></li>
+                      </ul>
+                    </li>
+                    <!-- 第3场 -->
+                    <li>
+                      <div class="member">败者L1-3</div>
+                      <ul>
+                        <li><div class="member vertical-text">败者5</div></li>
+                        <li><div class="member vertical-text">败者6</div></li>
+                      </ul>
+                    </li>
+                    <!-- 第4场 -->
+                    <li>
+                      <div class="member">败者L1-4</div>
+                      <ul>
+                        <li><div class="member vertical-text">败者7</div></li>
+                        <li><div class="member vertical-text">败者8</div></li>
+                      </ul>
+                    </li>
+                    <!-- 第5场 -->
+                    <li>
+                      <div class="member">败者L1-5</div>
+                      <ul>
+                        <li><div class="member vertical-text">败者9</div></li>
+                        <li><div class="member vertical-text">败者10</div></li>
+                      </ul>
+                    </li>
+                    <!-- 第6场 -->
+                    <li>
+                      <div class="member">败者L1-6</div>
+                      <ul>
+                        <li><div class="member vertical-text">败者11</div></li>
+                        <li><div class="member vertical-text">败者12</div></li>
+                      </ul>
+                    </li>
+                    <!-- 第7场 -->
+                    <li>
+                      <div class="member">败者L1-7</div>
+                      <ul>
+                        <li><div class="member vertical-text">败者13</div></li>
+                        <li><div class="member vertical-text">败者14</div></li>
+                      </ul>
+                    </li>
+                    <!-- 第8场 -->
+                    <li>
+                      <div class="member">败者L1-8</div>
+                      <ul>
+                        <li><div class="member vertical-text">败者15</div></li>
+                        <li><div class="member vertical-text">败者16</div></li>
+                      </ul>
+                    </li>
+                    <!-- 第9场 -->
+                    <li>
+                      <div class="member">败者L1-9</div>
+                      <ul>
+                        <li><div class="member vertical-text">败者17</div></li>
+                        <li><div class="member vertical-text">败者18</div></li>
+                      </ul>
+                    </li>
+                    <!-- 第10场 -->
+                    <li>
+                      <div class="member">败者L1-10</div>
+                      <ul>
+                        <li><div class="member vertical-text">败者19</div></li>
+                        <li><div class="member vertical-text">败者20</div></li>
+                      </ul>
+                    </li>
+                    <!-- 第11场 -->
+                    <li>
+                      <div class="member">败者L1-11</div>
+                      <ul>
+                        <li><div class="member vertical-text">败者21</div></li>
+                        <li><div class="member vertical-text">败者22</div></li>
+                      </ul>
+                    </li>
+                    <!-- 第12场 -->
+                    <li>
+                      <div class="member">败者L1-12</div>
+                      <ul>
+                        <li><div class="member vertical-text">败者23</div></li>
+                        <li><div class="member vertical-text">败者24</div></li>
+                      </ul>
+                    </li>
+                    <!-- 第13场 -->
+                    <li>
+                      <div class="member">败者L1-13</div>
+                      <ul>
+                        <li><div class="member vertical-text">败者25</div></li>
+                        <li><div class="member vertical-text">败者26</div></li>
+                      </ul>
+                    </li>
+                    <!-- 第14场 -->
+                    <li>
+                      <div class="member">败者L1-14</div>
+                      <ul>
+                        <li><div class="member vertical-text">败者27</div></li>
+                        <li><div class="member vertical-text">败者28</div></li>
+                      </ul>
+                    </li>
+                    <!-- 第15场 -->
+                    <li>
+                      <div class="member">败者L1-15</div>
+                      <ul>
+                        <li><div class="member vertical-text">败者29</div></li>
+                        <li><div class="member vertical-text">败者30</div></li>
+                      </ul>
+                    </li>
+                    <!-- 第16场 -->
+                    <li>
+                      <div class="member">败者L1-16</div>
+                      <ul>
+                        <li><div class="member vertical-text">败者31</div></li>
+                        <li><div class="member vertical-text">败者32</div></li>
+                      </ul>
+                    </li>
+                  </ul>
+                </li>
+              </ul>
+            </div>
+          </div>
+          
+          <!-- 剩余的败者组轮次 -->
+          <div class="losers-rounds">
+            <!-- 第二轮 16名选手 -->
+            <div class="losers-round">
+              <h4>第二轮</h4>
+              <div class="match-container">
+                <div class="match" v-for="i in 8" :key="`l2-${i}`">
+                  <div class="player">胜者L1-{{ 2*i-1 }}</div>
+                  <div class="player">败者W{{ i+8 }}</div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- 第三轮 8名选手 -->
+            <div class="losers-round">
+              <h4>第三轮</h4>
+              <div class="match-container">
+                <div class="match" v-for="i in 4" :key="`l3-${i}`">
+                  <div class="player">胜者L2-{{ 2*i-1 }}</div>
+                  <div class="player">胜者L2-{{ 2*i }}</div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- 第四轮 8名选手 -->
+            <div class="losers-round">
+              <h4>第四轮</h4>
+              <div class="match-container">
+                <div class="match" v-for="i in 4" :key="`l4-${i}`">
+                  <div class="player">胜者L3-{{ i }}</div>
+                  <div class="player">败者W{{ i+4 }}</div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- 第五轮 4名选手 -->
+            <div class="losers-round">
+              <h4>第五轮</h4>
+              <div class="match-container">
+                <div class="match" v-for="i in 2" :key="`l5-${i}`">
+                  <div class="player">胜者L4-{{ 2*i-1 }}</div>
+                  <div class="player">胜者L4-{{ 2*i }}</div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- 第六轮 4名选手 -->
+            <div class="losers-round">
+              <h4>第六轮</h4>
+              <div class="match-container">
+                <div class="match" v-for="i in 2" :key="`l6-${i}`">
+                  <div class="player">胜者L5-{{ i }}</div>
+                  <div class="player">败者W{{ i+2 }}</div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- 第七轮 2名选手 -->
+            <div class="losers-round">
+              <h4>第七轮</h4>
+              <div class="match-container">
+                <div class="match">
+                  <div class="player">胜者L6-1</div>
+                  <div class="player">胜者L6-2</div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- 第八轮 2名选手 -->
+            <div class="losers-round">
+              <h4>第八轮</h4>
+              <div class="match-container">
+                <div class="match">
+                  <div class="player">胜者L7-1</div>
+                  <div class="player">败者W1</div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- 第九轮 1名选手 (败者组冠军) -->
+            <div class="losers-round">
+              <h4>败者组决赛</h4>
+              <div class="match-container">
+                <div class="match final-match">
+                  <div class="player">败者组冠军</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+    <!-- 比赛详情对话框 -->
+    <div v-if="selectedMatch" class="match-details-dialog">
+      <div class="dialog-header">
+        <h3>比赛详情</h3>
+        <button @click="closeMatchDetails" class="close-btn">×</button>
+      </div>
+      <div class="dialog-content">
+        <div class="match-teams">
+          <div class="team-detail">{{ selectedMatch.team1 }}</div>
+          <div class="vs">vs</div>
+          <div class="team-detail">{{ selectedMatch.team2 }}</div>
+        </div>
+        <div class="match-info">
+          <div v-if="selectedMatch.score" class="score">
+            比分: {{ selectedMatch.score }}
+          </div>
+          <div v-if="selectedMatch.date" class="date">
+            日期: {{ selectedMatch.date }}
+          </div>
+          <div v-if="selectedMatch.location" class="location">
+            地点: {{ selectedMatch.location }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted, reactive, onUnmounted } from 'vue';
+
+// 类型定义
+interface Match {
+  team1: string;
+  team2: string;
+  score?: string;
+  date?: string;
+  location?: string;
+}
+
+// 缩放功能
+const scale = ref(1);
+const minScale = 0.5;
+const maxScale = 2;
+const zoomStep = 0.1;
+
+// 拖动功能
+const position = reactive({ x: 0, y: 0 });
+const isDragging = ref(false);
+const dragStart = reactive({ x: 0, y: 0 });
+const lastPosition = reactive({ x: 0, y: 0 });
+
+// 比赛详情
+const selectedMatch = ref<Match | null>(null);
+const bracketContainer = ref<HTMLElement | null>(null);
+
+// 缩放方法
+const zoomIn = () => {
+  if (scale.value < maxScale) {
+    scale.value = Math.min(maxScale, scale.value + zoomStep);
+  }
+};
+
+const zoomOut = () => {
+  if (scale.value > minScale) {
+    scale.value = Math.max(minScale, scale.value - zoomStep);
+  }
+};
+
+const resetZoom = () => {
+  scale.value = 1;
+  position.x = 0;
+  position.y = 0;
+};
+
+const onWheel = (e: WheelEvent) => {
+  e.preventDefault();
+  
+  // 获取鼠标相对于容器的位置
+  const rect = bracketContainer.value?.getBoundingClientRect();
+  if (!rect) return;
+  
+  const mouseX = e.clientX - rect.left;
+  const mouseY = e.clientY - rect.top;
+  
+  // 计算缩放
+  const delta = -Math.sign(e.deltaY) * zoomStep;
+  const newScale = Math.max(minScale, Math.min(maxScale, scale.value + delta));
+  
+  if (newScale !== scale.value) {
+    // 计算新位置以向鼠标位置缩放
+    const scaleRatio = newScale / scale.value;
+    const newX = mouseX - (mouseX - position.x) * scaleRatio;
+    const newY = mouseY - (mouseY - position.y) * scaleRatio;
+    
+    position.x = newX;
+    position.y = newY;
+    scale.value = newScale;
+  }
+};
+
+// 拖动方法
+const startDrag = (e: MouseEvent) => {
+  isDragging.value = true;
+  dragStart.x = e.clientX;
+  dragStart.y = e.clientY;
+  lastPosition.x = position.x;
+  lastPosition.y = position.y;
+};
+
+const onDrag = (e: MouseEvent) => {
+  if (!isDragging.value) return;
+  
+  const dx = e.clientX - dragStart.x;
+  const dy = e.clientY - dragStart.y;
+  
+  position.x = lastPosition.x + dx;
+  position.y = lastPosition.y + dy;
+};
+
+const stopDrag = () => {
+  isDragging.value = false;
+};
+
+// 比赛详情方法
+const showMatchDetails = (match: Match) => {
+  selectedMatch.value = match;
+};
+
+const closeMatchDetails = () => {
+  selectedMatch.value = null;
+};
+
+onMounted(() => {
+  // 为wheel事件添加事件监听器以防止页面滚动
+  bracketContainer.value?.addEventListener('wheel', (e) => {
+    e.preventDefault();
+  }, { passive: false });
+});
+
+// 清理事件监听器
+onUnmounted(() => {
+  bracketContainer.value?.removeEventListener('wheel', (e) => {
+    e.preventDefault();
+  });
+});
+</script>
+
+<style scoped>
+.tournament-bracket-container {
+  position: relative;
+  width: 100%;
+  height: 80vh;
+  overflow: hidden;
+  border: 1px solid #eee;
+  border-radius: 4px;
+  background-color: #fff;
+}
+
+.controls {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 10;
+  display: flex;
+  gap: 5px;
+}
+
+.control-btn {
+  width: 60px;
+  height: 30px;
+  border-radius: 4px;
+  border: 1px solid #ccc;
+  background-color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+}
+
+.control-btn:hover {
+  background-color: #f0f0f0;
+}
+
+.tournament-bracket {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  cursor: grab;
+}
+
+.tournament-bracket:active {
+  cursor: grabbing;
+}
+
+/* 调整胜者组各轮次的间距 */
+.bracket-content {
+  display: flex;
+  flex-direction: column;
+  padding: 30px; /* 减小整体内边距 */
+  transition: transform 0.1s ease;
+  position: relative;
+}
+
+.bracket-title {
+  text-align: center;
+  margin: 10px 0;
+  padding: 5px;
+  background-color: #f5f7fa;
+  border-radius: 4px;
+}
+
+/* 胜者组样式 */
+.winners-bracket {
+  margin-bottom: 30px;
+  transform: scale(0.95); /* 整体缩小一点 */
+  transform-origin: left top;
+}
+
+.battle-tree {
+  width: 100%;
+  overflow: visible;
+}
+
+.battle-tree > ul {
+  display: inline-block;
+  padding: 20px;
+  margin: 0;
+}
+
+.battle-tree ul {
+  padding-top: 20px;
+  position: relative;
+  transition: all 0.5s;
+  list-style-type: none;
+  padding-left: 0;
+}
+
+/* 修改胜者组样式，减小间距 */
+.battle-tree li {
+  display: inline-block;
+  vertical-align: top;
+  text-align: center;
+  list-style-type: none;
+  position: relative;
+  padding: 20px 3px 0 3px; /* 减小左右内边距 */
+}
+
+/* 第一轮选手竖向显示样式 */
+.vertical-text {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  transform: rotate(180deg);
+  width: 30px !important; /* 减小宽度 */
+  height: 80px !important; /* 增加高度 */
+  font-size: 10px !important; /* 减小字体 */
+  padding: 5px 2px !important; /* 减小内边距 */
+}
+
+/* 调整各轮次间距 */
+.battle-tree ul ul {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  width: 100%;
+  gap: 5px; /* 减小子元素之间的间距 */
+}
+
+/* 进一步优化胜者组样式 */
+.winners-bracket {
+  margin-bottom: 30px;
+  transform: scale(0.95); /* 整体缩小一点 */
+  transform-origin: left top;
+}
+
+/* 调整连线样式 */
+.battle-tree li::before,
+.battle-tree li::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 50%;
+  border-top: 1px solid #ccc;
+  width: 50%;
+  height: 15px; /* 减小连线高度 */
+}
+
+.battle-tree li::after {
+  right: auto;
+  left: 50%;
+  border-left: 1px solid #ccc;
+}
+
+.battle-tree li:only-child::after,
+.battle-tree li:only-child::before {
+  display: none;
+}
+
+.battle-tree li:only-child {
+  padding-top: 0;
+}
+
+.battle-tree li:first-child::before,
+.battle-tree li:last-child::after {
+  border: 0 none;
+}
+
+.battle-tree li:last-child::before {
+  border-right: 1px solid #ccc;
+  border-radius: 0 5px 0 0;
+}
+
+.battle-tree li:first-child::after {
+  border-radius: 5px 0 0 0;
+}
+
+.battle-tree ul ul::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  border-left: 1px solid #ccc;
+  width: 0;
+  height: 15px; /* 减小连线高度 */
+}
+
+.battle-tree .member {
+  border: 1px solid #ccc;
+  padding: 5px;
+  width: 80px;
+  height: 40px;
+  text-decoration: none;
+  color: #333;
+  font-family: Arial, sans-serif;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  transition: all 0.5s;
+  background-color: #f9f9f9;
+}
+
+.battle-tree .member:hover {
+  background: #e8f5ff;
+  color: #000;
+  border: 1px solid #94a0b4;
+}
+
+.battle-tree .champion {
+  background-color: #f0f9eb;
+  border-color: #67c23a;
+  color: #67c23a;
+  font-weight: bold;
+}
+
+/* 调整第一轮比赛的垂直间距 */
+.battle-tree ul ul:first-of-type {
+  gap: 2px; /* 第一轮比赛的间距更小 */
+}
+
+/* 调整败者组样式 */
+.losers-bracket {
+  margin-top: 30px;
+  transform: scale(0.95); /* 整体缩小一点 */
+  transform-origin: left top;
+}
+
+.losers-rounds {
+  display: flex;
+  flex-direction: row;
+  overflow-x: auto;
+  padding: 20px 0;
+  gap: 10px; /* 添加轮次之间的间距 */
+}
+
+/* 调整败者组样式 */
+.losers-round {
+  min-width: 120px; /* 减小宽度 */
+  margin-right: 20px; /* 减小右边距 */
+}
+
+.losers-round h4 {
+  text-align: center;
+  margin: 0 0 10px 0;
+  font-size: 14px;
+  color: #606266;
+}
+
+.match-container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.match {
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  padding: 3px; /* 减小内边距 */
+  background-color: #f9f9f9;
+  width: 100px; /* 减小宽度 */
+}
+
+.player {
+  padding: 3px; /* 减小内边距 */
+  font-size: 11px; /* 减小字体 */
+  border-bottom: 1px dashed #ebeef5;
+}
+
+.player:last-child {
+  border-bottom: none;
+}
+
+.final-match {
+  background-color: #f0f9eb;
+  border-color: #67c23a;
+}
+
+.final-match .player {
+  color: #67c23a;
+  font-weight: bold;
+}
+
+/* 调整不同轮次的间距 */
+.round:nth-child(1) .match-box {
+  margin-bottom: 2px; /* 第一轮比赛的垂直间距更小 */
+}
+
+.round:nth-child(2) .match-box {
+  margin-bottom: 5px; /* 第二轮比赛的垂直间距 */
+}
+
+/* 比赛详情对话框样式 */
+.match-details-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 400px;
+  background-color: white;
+  border-radius: 8px;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+  z-index: 100;
+  overflow: hidden;
+}
+
+.dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 20px;
+  background-color: #f5f5f5;
+  border-bottom: 1px solid #ddd;
+}
+
+.dialog-header h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: #666;
+}
+
+.dialog-content {
+  padding: 20px;
+}
+
+.match-teams {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.team-detail {
+  font-weight: bold;
+  font-size: 16px;
+  padding: 10px;
+  background-color: #f5f5f5;
+  border-radius: 4px;
+  flex: 1;
+  text-align: center;
+}
+
+.vs {
+  margin: 0 10px;
+  font-weight: bold;
+  color: #666;
+}
+
+.match-info {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.score, .date, .location {
+  padding: 8px;
+  background-color: #f9f9f9;
+  border-radius: 4px;
+  border-left: 3px solid #2c3e50;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .bracket-content {
+    padding: 15px;
+  }
+  
+  .battle-tree .member {
+    width: 50px;
+    height: 25px;
+    font-size: 9px;
+  }
+  
+  .vertical-text {
+    width: 20px !important;
+    height: 60px !important;
+    font-size: 8px !important;
+  }
+  
+  .match {
+    width: 80px;
+  }
+  
+  .player {
+    font-size: 9px;
+  }
+}
+
+@media (max-width: 1200px) {
+  .winners-bracket,
+  .losers-bracket {
+    transform: scale(0.85);
+  }
+}
+
+@media (max-width: 992px) {
+  .winners-bracket,
+  .losers-bracket {
+    transform: scale(0.75);
+  }
+}
+
+/* 败者组第一轮树状结构样式 */
+.losers-first-round {
+  margin-bottom: 30px;
+  overflow-x: auto;
+  width: 100%;
+}
+
+.losers-tree {
+  transform: scale(0.9);
+  transform-origin: left top;
+  margin-bottom: 20px;
+}
+
+.losers-tree > ul {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+}
+
+.losers-tree ul ul {
+  flex-direction: row;
+}
+
+.losers-tree li {
+  padding: 20px 2px 0 2px; /* 更小的水平间距 */
+}
+
+.losers-tree .member {
+  width: 70px;
+  height: 30px;
+  font-size: 11px;
+}
+
+/* 调整败者组其他轮次的样式 */
+.losers-rounds {
+  margin-top: 20px;
+}
+
+/* 响应式调整 */
+@media (max-width: 1400px) {
+  .losers-tree {
+    transform: scale(0.8);
+  }
+}
+
+@media (max-width: 1200px) {
+  .losers-tree {
+    transform: scale(0.7);
+  }
+}
+
+@media (max-width: 992px) {
+  .losers-tree {
+    transform: scale(0.6);
+  }
+}
+</style>

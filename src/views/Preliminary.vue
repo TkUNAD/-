@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { usePlayerStore } from '../stores/player'
 import { useTournamentStore } from '../stores/tournament'
@@ -9,22 +9,49 @@ import type { Match } from '../stores/tournament'
 const playerStore = usePlayerStore()
 const tournamentStore = useTournamentStore()
 
+onMounted(() => {
+  console.log('Preliminary page mounted')
+  tournamentStore.loadFromLocalStorage()
+})
+
+// 获取当前比赛
+const currentTournament = computed(() => {
+  if (!tournamentStore.currentTournamentId) return null
+  try {
+    return tournamentStore.getTournamentById(tournamentStore.currentTournamentId)
+  } catch (error) {
+    console.error('Error getting current tournament:', error)
+    return null
+  }
+})
+
 // 比赛状态
-const preliminaryStarted = computed(() => tournamentStore.tournamentStarted)
-const preliminaryFinished = computed(() => tournamentStore.preliminaryFinished)
+const preliminaryStarted = computed(() => currentTournament.value?.tournamentStarted || false)
+const preliminaryFinished = computed(() => currentTournament.value?.preliminaryFinished || false)
 
 // 分组信息
 const groupedPlayers = computed(() => {
-  if (playerStore.groups.length === 0) {
+  try {
+    if (!currentTournament.value || !currentTournament.value.players) return []
+    
+    const groups: Record<number, Player[]> = {}
+    currentTournament.value.players.forEach(player => {
+      if (player.group) {
+        if (!groups[player.group]) {
+          groups[player.group] = []
+        }
+        groups[player.group].push(player)
+      }
+    })
+    
+    return Object.entries(groups).map(([groupId, players]) => ({
+      groupId: Number(groupId),
+      players
+    }))
+  } catch (error) {
+    console.error('Error getting grouped players:', error)
     return []
   }
-  
-  return playerStore.groups.map((group, index) => {
-    return {
-      groupId: index + 1,
-      players: group
-    }
-  })
 })
 
 // 开始预赛

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { usePlayerStore } from '../stores/player'
 import { useTournamentStore } from '../stores/tournament'
-import { computed, ref } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { HomeFilled, UserFilled, List, Trophy, ArrowRight, Histogram, DataAnalysis, View } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRouter } from 'vue-router'
@@ -10,19 +10,42 @@ const playerStore = usePlayerStore()
 const tournamentStore = useTournamentStore()
 const router = useRouter()
 
+onMounted(() => {
+  console.log('Home page mounted')
+  // 确保数据已加载
+  tournamentStore.loadFromLocalStorage()
+})
+
 const currentTournament = computed(() => {
-  if (!tournamentStore.currentTournamentId) return null
-  return tournamentStore.getTournamentById(tournamentStore.currentTournamentId)
+  try {
+    if (!tournamentStore.currentTournamentId) return null
+    return tournamentStore.getTournamentById(tournamentStore.currentTournamentId)
+  } catch (error) {
+    console.error('Error getting current tournament:', error)
+    return null
+  }
 })
 
 const systemStatus = computed(() => {
-  return {
-    playerCount: currentTournament.value?.players?.length || 0,
-    hasGroups: currentTournament.value?.players?.some(p => p.group) || false,
-    preliminaryStarted: currentTournament.value?.tournamentStarted || false,
-    preliminaryFinished: currentTournament.value?.preliminaryFinished || false,
-    tournamentStarted: (currentTournament.value?.currentRound || 0) > 0,
-    champion: currentTournament.value ? tournamentStore.getChampion(currentTournament.value.players) : null
+  try {
+    return {
+      playerCount: currentTournament.value?.players?.length || 0,
+      hasGroups: currentTournament.value?.players?.some(p => p.group) || false,
+      preliminaryStarted: currentTournament.value?.tournamentStarted || false,
+      preliminaryFinished: currentTournament.value?.preliminaryFinished || false,
+      tournamentStarted: (currentTournament.value?.currentRound || 0) > 0,
+      champion: currentTournament.value ? tournamentStore.getChampion(currentTournament.value.players) : null
+    }
+  } catch (error) {
+    console.error('Error getting system status:', error)
+    return {
+      playerCount: 0,
+      hasGroups: false,
+      preliminaryStarted: false,
+      preliminaryFinished: false,
+      tournamentStarted: false,
+      champion: null
+    }
   }
 })
 
@@ -67,34 +90,37 @@ function handleViewTournament() {
 }
 
 // 模块数据
-const modules = computed(() => [
-  {
-    title: '报名系统',
-    icon: UserFilled,
-    description: '选手报名及扑克牌抽取分组功能',
-    path: '/registration',
-    color: '#1976d2',
-    status: systemStatus.value.playerCount > 0 ? `已报名 ${systemStatus.value.playerCount} 人` : '未开始报名'
-  },
-  {
-    title: '预赛系统',
-    icon: Histogram,
-    description: '小组循环赛管理及结果统计',
-    path: '/preliminary',
-    color: '#e6a23c',
-    status: systemStatus.value.preliminaryFinished ? '已完成' : 
-           systemStatus.value.preliminaryStarted ? '进行中' : '未开始'
-  },
-  {
-    title: '正赛系统',
-    icon: Trophy,
-    description: '淘汰赛对阵图及比赛管理',
-    path: '/tournament',
-    color: '#67c23a',
-    status: systemStatus.value.champion ? '已完成' : 
-           systemStatus.value.tournamentStarted ? '进行中' : '未开始'
-  }
-])
+const modules = computed(() => {
+  const status = systemStatus.value
+  return [
+    {
+      title: '报名系统',
+      icon: UserFilled,
+      description: '选手报名及扑克牌抽取分组功能',
+      path: '/registration',
+      color: '#1976d2',
+      status: status.playerCount > 0 ? `已报名 ${status.playerCount} 人` : '未开始报名'
+    },
+    {
+      title: '预赛系统',
+      icon: Histogram,
+      description: '小组循环赛管理及结果统计',
+      path: '/preliminary',
+      color: '#e6a23c',
+      status: status.preliminaryFinished ? '已完成' : 
+             status.preliminaryStarted ? '进行中' : '未开始'
+    },
+    {
+      title: '正赛系统',
+      icon: Trophy,
+      description: '淘汰赛对阵图及比赛管理',
+      path: '/tournament',
+      color: '#67c23a',
+      status: status.champion ? '已完成' : 
+             status.tournamentStarted ? '进行中' : '未开始'
+    }
+  ]
+})
 </script>
 
 <template>

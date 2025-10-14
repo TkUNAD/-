@@ -66,12 +66,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useTournamentStore } from '../stores/tournament'
 import type { Tournament } from '../stores/tournament'
 
 const tournamentStore = useTournamentStore()
 const tournaments = computed(() => tournamentStore.tournaments)
+
+onMounted(() => {
+  console.log('History page mounted', tournaments.value)
+  tournamentStore.loadFromLocalStorage()
+})
 
 const showDetail = ref(false)
 const currentTournament = ref<Tournament | null>(null)

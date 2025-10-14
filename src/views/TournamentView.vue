@@ -201,101 +201,83 @@ import { Trophy } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import type { Tournament } from '../stores/tournament'
 
+// 获取路由和store
 const route = useRoute()
 const router = useRouter()
 const tournamentStore = useTournamentStore()
 
+// 状态变量
 const loading = ref(true)
-const tournament = ref<Tournament | null>(null)
+const tournament = ref<any>(null)
+const champion = ref<any>(null)
 
-onMounted(() => {
-  const code = route.params.code as string
-  if (!code) {
-    ElMessage.error('邀请码不能为空')
-    router.push('/')
-    return
-  }
-  
-  // 查找比赛
-  const foundTournament = tournamentStore.getTournamentByCode(code)
-  tournament.value = foundTournament || null
-  loading.value = false
+// 计算属性
+const hasGroups = computed(() => {
+  if (!tournament.value || !tournament.value.players) return false
+  return tournament.value.players.some((p: any) => p.group !== undefined && p.group !== null)
 })
 
-// 获取分组后的选手
 const groupedPlayers = computed(() => {
-  if (!tournament.value || !tournament.value.players.length) return []
+  if (!tournament.value || !tournament.value.players) return []
   
-  const groups: {[key: number]: any[]} = {}
-  tournament.value.players.forEach(player => {
+  const players = tournament.value.players
+  const groups: any[] = []
+  
+  players.forEach((player: any) => {
     if (player.group) {
-      if (!groups[player.group]) {
-        groups[player.group] = []
+      if (!groups[player.group - 1]) {
+        groups[player.group - 1] = []
       }
-      groups[player.group].push(player)
+      groups[player.group - 1].push(player)
     }
   })
   
-  return Object.values(groups)
+  return groups
 })
 
-const hasGroups = computed(() => {
-  return groupedPlayers.value.length > 0
-})
-
-// 获取预赛比赛
 const preliminaryMatches = computed(() => {
-  if (!tournament.value) return []
-  return tournament.value.matches.filter(m => m.round === 0)
+  if (!tournament.value || !tournament.value.matches) return []
+  return tournament.value.matches.filter((m: any) => m.type === 'preliminary')
 })
 
-// 获取淘汰赛比赛
 const tournamentMatches = computed(() => {
-  if (!tournament.value) return []
-  return tournament.value.matches.filter(m => m.round > 0)
+  if (!tournament.value || !tournament.value.matches) return []
+  return tournament.value.matches.filter((m: any) => m.type === 'tournament')
 })
 
-// 获取冠军
-const champion = computed(() => {
-  if (!tournament.value) return null
-  
-  const finalMatch = tournament.value.matches.find(m => {
-    const roundMatches = tournament.value!.matches.filter(rm => rm.round === m.round)
-    return m.round > 0 && roundMatches.length === 1 && m.winnerId
-  })
-  
-  if (finalMatch && finalMatch.winnerId) {
-    return tournament.value.players.find(p => p.id === finalMatch.winnerId)
-  }
-  
-  return null
-})
-
-// 辅助函数
-function getPlayerName(id?: number) {
-  if (!id || !tournament.value) return '-'
-  const player = tournament.value.players.find(p => p.id === id)
-  return player ? player.name : '-'
+// 方法
+const getPlayerName = (playerId: number) => {
+  if (!tournament.value || !tournament.value.players) return '未知选手'
+  const player = tournament.value.players.find((p: any) => p.id === playerId)
+  return player ? player.name : '未知选手'
 }
 
-function getSuitIcon(suit: string) {
-  switch(suit) {
-    case 'spade': return '♠'
-    case 'heart': return '♥'
-    case 'club': return '♣'
-    case 'diamond': return '♦'
-    default: return ''
+const getRoundName = (round: number) => {
+  const roundNames: Record<number, string> = {
+    1: '第一轮',
+    2: '第二轮',
+    3: '四分之一决赛',
+    4: '半决赛',
+    5: '决赛'
   }
+  return roundNames[round] || `第${round}轮`
 }
 
-function getSuitClass(suit: string) {
-  return {
-    'text-black': suit === 'spade' || suit === 'club',
-    'text-red': suit === 'heart' || suit === 'diamond'
+const getSuitIcon = (suit: string) => {
+  const icons: Record<string, string> = {
+    'hearts': '♥',
+    'diamonds': '♦',
+    'clubs': '♣',
+    'spades': '♠'
   }
+  return icons[suit] || '?'
 }
 
-function getCardValue(value: number) {
+const getSuitClass = (suit: string) => {
+  return ['hearts', 'diamonds'].includes(suit) ? 'red' : 'black'
+}
+
+const getCardValue = (value: number) => {
   if (value === 1) return 'A'
   if (value === 11) return 'J'
   if (value === 12) return 'Q'
@@ -303,26 +285,54 @@ function getCardValue(value: number) {
   return value.toString()
 }
 
-function getRoundName(round: number) {
-  if (round === 1) return '第一轮'
-  if (round === 2) return '第二轮'
-  if (round === 3) return '四分之一决赛'
-  if (round === 4) return '半决赛'
-  if (round === 5) return '决赛'
-  return `第${round}轮`
+const getStatusType = (tournament: any) => {
+  if (tournament.champion) return 'success'
+  if (tournament.currentRound > 0) return 'warning'
+  if (tournament.preliminaryFinished) return 'info'
+  return 'primary'
 }
 
-function getStatusText(t: Tournament) {
-  if (t.preliminaryFinished) return '已完成'
-  if (t.tournamentStarted) return '进行中'
-  return '未开始'
+const getStatusText = (tournament: any) => {
+  if (tournament.champion) return '已结束'
+  if (tournament.currentRound > 0) return `正赛第${tournament.currentRound}轮`
+  if (tournament.preliminaryFinished) return '预赛已结束'
+  return '预赛进行中'
 }
 
-function getStatusType(t: Tournament) {
-  if (t.preliminaryFinished) return 'success'
-  if (t.tournamentStarted) return 'warning'
-  return 'info'
-}
+// 生命周期钩子
+onMounted(async () => {
+  loading.value = true
+  
+  try {
+    // 如果有邀请码参数，则根据邀请码获取比赛
+    if (route.params.code) {
+      const code = route.params.code as string
+      tournament.value = await tournamentStore.getTournamentByCode(code)
+    } 
+    // 如果没有邀请码参数，则获取最新的比赛
+    else {
+      // 确保从本地存储加载比赛数据
+      tournamentStore.loadFromLocalStorage()
+      
+      // 获取最新的比赛
+      const tournaments = tournamentStore.tournaments
+      if (tournaments && tournaments.length > 0) {
+        // 获取最新的比赛（可以根据需要修改排序逻辑）
+        tournament.value = tournaments[tournaments.length - 1]
+      }
+    }
+    
+    // 如果找到比赛，检查是否有冠军
+    if (tournament.value && tournament.value.champion) {
+      champion.value = tournament.value.players.find((p: any) => p.id === tournament.value.champion)
+    }
+  } catch (error) {
+    console.error('Error fetching tournament:', error)
+    tournament.value = null
+  } finally {
+    loading.value = false
+  }
+})
 </script>
 
 <style scoped>

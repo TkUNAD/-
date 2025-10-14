@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, reactive } from 'vue'
+import { ref, computed, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useTournamentStore } from '../stores/tournament'
 import { UserFilled, Check, Delete, Search, Upload, Download, Edit, View, Plus, Filter, Cpu, Refresh, MagicStick, Trophy, RefreshRight } from '@element-plus/icons-vue'
@@ -10,6 +10,11 @@ import { generateTestPlayers } from '../utils/generateTestData'
 
 const tournamentStore = useTournamentStore()
 const router = useRouter()
+
+onMounted(() => {
+  console.log('Registration page mounted')
+  tournamentStore.loadFromLocalStorage()
+})
 
 const currentTournament = computed(() => {
   if (!tournamentStore.currentTournamentId) return null
@@ -29,6 +34,28 @@ const playerForm = ref({
 
 // 自动抽签相关
 const autoDrawEnabled = ref(false)
+
+// 准备扑克牌池：根据选手数量准备相同数量的不同花色扑克牌
+const prepareCardPool = (playerCount: number) => {
+  const suits = ['spade', 'heart', 'club', 'diamond']
+  const cardPool: Array<{ suit: string, value: number }> = []
+  
+  // 计算每个花色需要多少张牌（平均分配）
+  const cardsPerSuit = Math.ceil(playerCount / suits.length)
+  
+  // 为每个花色准备牌
+  suits.forEach(suit => {
+    for (let i = 1; i <= cardsPerSuit; i++) {
+      // 使用1-13的循环值，如果超过13则继续循环
+      const value = ((i - 1) % 13) + 1
+      cardPool.push({ suit, value })
+    }
+  })
+  
+  // 只取需要的数量
+  return cardPool.slice(0, playerCount)
+}
+
 const autoDraw = async () => {
   if (!currentTournament.value) {
     ElMessage.warning('请先创建或选择一个比赛')
@@ -43,68 +70,29 @@ const autoDraw = async () => {
   tableLoading.value = true
   
   try {
-    // 获取未抽签的选手
-    const undrawnPlayers = currentTournament.value.players.filter(p => !p.hasDrawn)
+    // 获取所有选手（无论是否已抽签，都重新抽签）
+    const allPlayers = currentTournament.value.players
     
-    if (undrawnPlayers.length === 0) {
-      ElMessage.info('所有选手已完成抽签')
-      tableLoading.value = false
-      return
-    }
+    ElMessage.info(`正在为${allPlayers.length}名选手进行自动抽签...`)
     
-    // 处理所有未抽签的选手
-    const playersToDraw = undrawnPlayers
+    // 准备扑克牌池：根据选手数量准备相同数量的不同花色扑克牌
+    const cardPool = prepareCardPool(allPlayers.length)
     
-    ElMessage.info(`正在为${playersToDraw.length}名选手进行自动抽签...`)
+    // 打乱牌池顺序
+    const shuffledCards = cardPool.sort(() => Math.random() - 0.5)
     
-    // 获取已分配的扑克牌
-    const existingCards = getAllAssignedCards()
-    const suits = ['spade', 'heart', 'club', 'diamond']
-    const values = getAvailableCardValues()
-    
-    // 检查是否需要多副牌
-    const totalCards = suits.length * 13 // 一副牌有52张
-    const usedCards = existingCards.length
-    const remainingCards = totalCards - usedCards
-    
-    if (playersToDraw.length > remainingCards) {
-      ElMessage.info(`选手数量超过一副牌的容量，系统将自动使用多副扑克牌`)
-    }
-    
-    // 为每个未抽签的选手分配扑克牌
-    for (const player of playersToDraw) {
-      let isUnique = false
-      let suit = ''
-      let value = 0
-      let attempts = 0
-      const maxAttempts = 200 // 增加尝试次数，因为牌数可能会动态增加
-      
-      while (!isUnique && attempts < maxAttempts) {
-        attempts++
-        suit = suits[Math.floor(Math.random() * suits.length)]
-        value = values[Math.floor(Math.random() * values.length)]
-        
-        // 检查是否重复
-        isUnique = !existingCards.some(card => card.suit === suit && card.value === value)
-      }
-      
-      if (isUnique) {
-        // 分配扑克牌
-        player.cardSuit = suit
-        player.cardValue = value
-        player.hasDrawn = true
-        existingCards.push({ suit, value })
-      } else {
-        // 如果无法找到不重复的牌，提示错误
-        ElMessage.error(`无法为选手 ${player.name} 找到不重复的牌，请联系系统管理员`)
-        console.error(`无法为选手 ${player.name} 找到不重复的牌，可能需要增加牌值范围`)
-      }
-    }
+    // 为每个选手分配扑克牌
+    allPlayers.forEach((player, index) => {
+      const card = shuffledCards[index]
+      player.cardSuit = card.suit
+      player.cardValue = card.value
+      player.hasDrawn = true
+    })
     
     // 保存更改
     tournamentStore.saveToLocalStorage()
     
-    ElMessage.success(`成功为${playersToDraw.length}名选手完成抽签`)
+    ElMessage.success(`成功为${allPlayers.length}名选手完成抽签`)
     
   } catch (error: any) {
     ElMessage.error(`自动抽签失败: ${error.message}`)
@@ -445,9 +433,9 @@ const generateGroups = () => {
     return
   }
   
-  if (currentTournament.value.players.length < 8) {
+  if (currentTournament.value.players.length < 4) {
     ElMessage({
-      message: '选手数量不足，至少需要8名选手才能分组',
+      message: '选手数量不足，至少需要4名选手才能分组',
       type: 'warning'
     })
     return
@@ -485,77 +473,32 @@ const generateGroups = () => {
         return
       }
       
-      // 根据选择的分组数量创建分组
-      const groupCount = selectedGroupCount.value
-      const groups: Record<number, Player[]> = {}
-      
-      // 初始化分组
-      for (let i = 1; i <= groupCount; i++) {
-        groups[i] = []
+      // 固定4组分组：按花色分组
+      const groups: Record<number, Player[]> = {
+        1: [], // 黑桃
+        2: [], // 红桃
+        3: [], // 梅花
+        4: []  // 方块
       }
       
-      // 按照花色和点数分组
-      if (groupCount === 2) {
-        // 2组：黑桃和梅花为一组，红桃和方片为一组
-        drawnPlayers.forEach(player => {
-          if (!player.cardSuit) return
-          
-          if (player.cardSuit === 'spade' || player.cardSuit === 'club') {
-            player.group = 1 // 黑桃和梅花
-          } else if (player.cardSuit === 'heart' || player.cardSuit === 'diamond') {
-            player.group = 2 // 红桃和方片
-          }
-          
-          if (player.group && groups[player.group]) {
-            groups[player.group].push(player)
-          }
-        })
-      } else if (groupCount === 4) {
-        // 4组：黑桃、红桃、梅花、方片各为一组
-        const suitToGroup = {
-          'spade': 1,   // 黑桃
-          'heart': 2,   // 红桃
-          'club': 3,    // 梅花
-          'diamond': 4  // 方片
-        }
+      // 花色到组号的映射
+      const suitToGroup: Record<string, number> = {
+        'spade': 1,   // 黑桃
+        'heart': 2,   // 红桃
+        'club': 3,    // 梅花
+        'diamond': 4  // 方块
+      }
+      
+      // 按花色分组
+      drawnPlayers.forEach(player => {
+        if (!player.cardSuit) return
         
-        drawnPlayers.forEach(player => {
-          if (!player.cardSuit) return
-          
-          const groupNumber = suitToGroup[player.cardSuit as keyof typeof suitToGroup]
+        const groupNumber = suitToGroup[player.cardSuit]
+        if (groupNumber) {
           player.group = groupNumber
-          
-          if (groups[groupNumber]) {
-            groups[groupNumber].push(player)
-          }
-        })
-      } else if (groupCount === 8) {
-        // 8组：每种花色分为2组（按点数分）
-        const suitToGroups = {
-          'spade': [1, 2],     // 黑桃分为两组
-          'heart': [3, 4],     // 红桃分为两组
-          'club': [5, 6],      // 梅花分为两组
-          'diamond': [7, 8]    // 方片分为两组
+          groups[groupNumber].push(player)
         }
-        
-        drawnPlayers.forEach(player => {
-          if (!player.cardSuit || player.cardValue === undefined) return
-          
-          const normalizedValue = ((player.cardValue - 1) % 13) + 1
-          const groupOptions = suitToGroups[player.cardSuit as keyof typeof suitToGroups]
-          
-          if (groupOptions) {
-            // 1-6点数为第一组，7-13点数为第二组
-            const groupIndex = normalizedValue <= 6 ? 0 : 1
-            const groupNumber = groupOptions[groupIndex]
-            
-            player.group = groupNumber
-            if (groups[groupNumber]) {
-              groups[groupNumber].push(player)
-            }
-          }
-        })
-      }
+      })
       
       // 对每个小组内的选手按点数排序（A-K）
       Object.values(groups).forEach(groupPlayers => {
@@ -1446,94 +1389,21 @@ const autoGrouping = async () => {
     return
   }
   
-  if (currentTournament.value.players.length < 8) {
-    ElMessage.warning('选手数量不足，至少需要8名选手才能分组')
+  if (currentTournament.value.players.length < 4) {
+    ElMessage.warning('选手数量不足，至少需要4名选手才能分组')
     return
   }
   
   tableLoading.value = true
   
   try {
-    // 1. 先为所有未抽签的选手自动抽签
-    const undrawnPlayers = currentTournament.value.players.filter(p => !p.hasDrawn)
+    // 1. 先为所有选手自动抽签
+    await autoDraw()
     
-    if (undrawnPlayers.length > 0) {
-      ElMessage.info(`正在为${undrawnPlayers.length}名选手进行自动抽签...`)
-      
-      // 获取已分配的扑克牌
-      const existingCards = getAllAssignedCards()
-      const suits = ['spade', 'heart', 'club', 'diamond']
-      const values = getAvailableCardValues()
-      
-      // 根据分组规则，尝试均衡分配花色
-      const groupCount = selectedGroupCount.value
-      const suitCounts = {
-        'spade': 0,
-        'heart': 0,
-        'club': 0,
-        'diamond': 0
-      }
-      
-      // 统计已有花色分布
-      currentTournament.value.players.forEach(player => {
-        if (player.hasDrawn && player.cardSuit) {
-          suitCounts[player.cardSuit as keyof typeof suitCounts]++
-        }
-      })
-      
-      // 为每个未抽签的选手分配扑克牌
-      for (const player of undrawnPlayers) {
-        let isUnique = false
-        let suit = ''
-        let value = 0
-        let attempts = 0
-        const maxAttempts = 200 // 增加尝试次数，因为牌数可能会动态增加
-        
-        // 找出当前数量最少的花色
-        const sortedSuits = Object.entries(suitCounts)
-          .sort(([, countA], [, countB]) => countA - countB)
-          .map(([suit]) => suit)
-        
-        // 优先选择数量较少的花色，但仍然有一定随机性
-        const preferredSuits = [...sortedSuits.slice(0, 2)]
-        
-        while (!isUnique && attempts < maxAttempts) {
-          attempts++
-          
-          // 70%概率选择优先花色，30%概率完全随机
-          if (Math.random() < 0.7 && preferredSuits.length > 0) {
-            suit = preferredSuits[Math.floor(Math.random() * preferredSuits.length)]
-          } else {
-            suit = suits[Math.floor(Math.random() * suits.length)]
-          }
-          
-          value = values[Math.floor(Math.random() * values.length)]
-          
-          // 检查是否重复
-          isUnique = !existingCards.some(card => card.suit === suit && card.value === value)
-        }
-        
-        if (isUnique) {
-          // 分配扑克牌
-          player.cardSuit = suit
-          player.cardValue = value
-          player.hasDrawn = true
-          existingCards.push({ suit, value })
-          
-          // 更新花色计数
-          suitCounts[suit as keyof typeof suitCounts]++
-        } else {
-          // 如果无法找到不重复的牌，可能需要增加牌值范围
-          console.warn(`无法为选手 ${player.name} 找到不重复的牌，可能需要增加牌值范围`)
-        }
-      }
-      
-      // 保存更改
-      tournamentStore.saveToLocalStorage()
-    }
-    
-    // 2. 生成分组
+    // 2. 等待一下让UI更新
     await new Promise(resolve => setTimeout(resolve, 500))
+    
+    // 3. 生成分组
     generateGroups()
     
   } catch (error: any) {
@@ -1646,7 +1516,7 @@ const autoGrouping = async () => {
                 <el-button 
                   type="success" 
                   @click="generateGroups" 
-                  :disabled="!currentTournament || currentTournament.players.length < 8 || undrawnPlayersCount > 0"
+                  :disabled="!currentTournament || currentTournament.players.length < 4 || undrawnPlayersCount > 0"
                   :icon="Refresh"
                   class="action-button"
                   size="large"
@@ -1674,8 +1544,8 @@ const autoGrouping = async () => {
         <template #header>
           <div class="card-header">
             <h2>已报名选手 ({{ currentTournament.players.length }})</h2>
-            <el-tag type="info" size="small" v-if="currentTournament.players.length < 8">
-              至少需要8名选手才能分组
+            <el-tag type="info" size="small" v-if="currentTournament.players.length < 4">
+              至少需要4名选手才能分组
             </el-tag>
           </div>
         </template>
@@ -1769,7 +1639,7 @@ const autoGrouping = async () => {
                 type="success" 
                 :icon="MagicStick" 
                 @click="autoGrouping"
-                :disabled="!currentTournament || currentTournament.players.length < 8"
+                :disabled="!currentTournament || currentTournament.players.length < 4"
               >
                 自动分组
               </el-button>
@@ -2292,7 +2162,7 @@ const autoGrouping = async () => {
       
       <div class="post-draw-group">
         <el-alert
-          title="选手分组：按花色和点数分组，2组时黑桃/梅花为一组、红桃/方片为一组；4组时按花色分组；8组时每种花色分为2组。每组内按A-K排序，相同花色点数互为对手"
+          title="选手分组：点击自动分组后，相同花色的选手会自动进入对应的分组（黑桃一组、红桃一组、梅花一组、方块一组）"
           type="info"
           :closable="false"
           style="margin-bottom: 20px"
@@ -2303,24 +2173,14 @@ const autoGrouping = async () => {
             <el-button 
               type="primary" 
               @click="generateGroups"
-              :disabled="!currentTournament || currentTournament.players.length < 8 || undrawnPlayersCount > 0"
+              :disabled="!currentTournament || currentTournament.players.length < 4 || undrawnPlayersCount > 0"
             >
               重新分组
             </el-button>
             
-            <el-select 
-              v-model="selectedGroupCount" 
-              placeholder="分组数量" 
-              class="group-count-select"
-              :disabled="!currentTournament || currentTournament.players.length < 8 || undrawnPlayersCount > 0"
-            >
-              <el-option
-                v-for="item in groupCountOptions"
-                :key="item.value"
-                :label="item.label"
-                :value="item.value"
-              ></el-option>
-            </el-select>
+            <el-tag type="success" effect="plain">
+              固定4组（按花色分组）
+            </el-tag>
           </div>
           
           <el-tag v-if="undrawnPlayersCount > 0" type="warning" effect="dark">

@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { HomeFilled, UserFilled, List, Trophy, Histogram, Document, Menu as IconMenu, Lock, Unlock, Key } from '@element-plus/icons-vue'
-import { onMounted, ref, computed } from 'vue'
+import { onMounted, ref, computed, watch } from 'vue'
 import { useTournamentStore } from './stores/tournament'
 import { useUserStore } from './stores/user'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import TournamentBracket from './components/TournamentBracket.vue'
 
 // 初始化数据
 const tournamentStore = useTournamentStore()
 const userStore = useUserStore()
 const router = useRouter()
+const route = useRoute()
 const isCollapsed = ref(false)
+const isMobileMenuOpen = ref(false)
 
 // 计算属性
 const isLoggedIn = computed(() => userStore.isLoggedIn)
@@ -29,6 +32,32 @@ const handleLogout = () => {
     router.push('/')
   }).catch(() => {})
 }
+
+// 菜单选择处理
+const handleMenuSelect = (index: string) => {
+  // 关闭移动端菜单
+  isMobileMenuOpen.value = false
+}
+
+// 监听路由变化
+watch(
+  () => route.path,
+  (newPath, oldPath) => {
+    // 重置页面状态，确保路由切换时内容正确显示
+    if (oldPath === '/tournament' || oldPath === '/bracket') {
+      // 给浏览器一点时间来完成DOM更新
+      setTimeout(() => {
+        window.scrollTo(0, 0)
+        // 强制重新渲染
+        document.body.style.overflow = 'auto'
+      }, 100)
+    }
+    // 关闭移动端菜单
+    isMobileMenuOpen.value = false
+    // 滚动到顶部
+    window.scrollTo(0, 0)
+  }
+)
 
 onMounted(() => {
   // 确保数据已加载
@@ -59,7 +88,7 @@ onMounted(() => {
         </div>
         
         <!-- 移动端菜单按钮 -->
-        <div class="mobile-menu-button" v-if="isCollapsed" @click="isCollapsed = !isCollapsed">
+        <div class="mobile-menu-button" v-if="isCollapsed" @click="isMobileMenuOpen = !isMobileMenuOpen">
           <el-icon><IconMenu /></el-icon>
         </div>
         
@@ -70,6 +99,10 @@ onMounted(() => {
           :default-active="$route.path" 
           class="main-menu"
           :class="{'mobile-hidden': isCollapsed}"
+          background-color="transparent"
+          text-color="rgba(255, 255, 255, 0.85)"
+          active-text-color="#ffffff"
+          @select="handleMenuSelect"
         >
           <el-menu-item index="/">
             <el-icon><HomeFilled /></el-icon>
@@ -86,6 +119,10 @@ onMounted(() => {
           <el-menu-item index="/tournament" v-if="isAdmin">
             <el-icon><Trophy /></el-icon>
             <span>正赛系统</span>
+          </el-menu-item>
+          <el-menu-item index="/bracket">
+            <el-icon><Trophy /></el-icon>
+            <span>比赛对阵图</span>
           </el-menu-item>
           <el-menu-item index="/history">
             <el-icon><Document /></el-icon>
@@ -120,8 +157,8 @@ onMounted(() => {
       </div>
       
       <!-- 移动端下拉菜单 -->
-      <div class="mobile-dropdown" v-if="isCollapsed && !isCollapsed">
-        <el-menu mode="vertical" router :default-active="$route.path">
+      <div class="mobile-dropdown" v-if="isCollapsed && isMobileMenuOpen">
+        <el-menu mode="vertical" router :default-active="$route.path" @select="handleMenuSelect">
           <el-menu-item index="/">
             <el-icon><HomeFilled /></el-icon>
             <span>首页</span>
@@ -137,6 +174,10 @@ onMounted(() => {
           <el-menu-item index="/tournament" v-if="isAdmin">
             <el-icon><Trophy /></el-icon>
             <span>正赛系统</span>
+          </el-menu-item>
+          <el-menu-item index="/bracket">
+            <el-icon><Trophy /></el-icon>
+            <span>比赛对阵图</span>
           </el-menu-item>
           <el-menu-item index="/history">
             <el-icon><Document /></el-icon>
@@ -160,9 +201,7 @@ onMounted(() => {
     
     <el-main>
       <router-view v-slot="{ Component }">
-        <transition name="fade" mode="out-in">
-          <component :is="Component" />
-        </transition>
+        <component :is="Component" v-if="Component" :key="$route.fullPath" />
       </router-view>
     </el-main>
     
@@ -173,7 +212,7 @@ onMounted(() => {
           <a href="#" class="footer-link">使用帮助</a>
           <a href="#" class="footer-link">联系我们</a>
         </div>
-        <p class="copyright">台球比赛管理系统 &copy; 2024 版权所有</p>
+        <p class="copyright">台球比赛管理系统 &copy; 2025 版权所有</p>
       </div>
     </el-footer>
   </el-container>

@@ -7,7 +7,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useTournamentStore } from '../stores/tournament'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -15,6 +15,10 @@ import { ElMessage } from 'element-plus'
 const code = ref('')
 const tournamentStore = useTournamentStore()
 const router = useRouter()
+
+onMounted(() => {
+  console.log('JoinByCode page mounted')
+})
 
 function handleJoin() {
   if (code.value.length !== 6) {

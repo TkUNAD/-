@@ -14,9 +14,6 @@ dist-ssr
 coverage
 *.local
 
-/cypress/videos/
-/cypress/screenshots/
-
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
@@ -27,4 +24,7 @@ coverage
 *.sln
 *.sw?
 
-*.tsbuildinfo
+# Database
+server/data/*.db
+server/data/*.db-shm
+server/data/*.db-wal
