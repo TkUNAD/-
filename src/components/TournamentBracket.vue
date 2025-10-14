@@ -806,8 +806,8 @@ const createConnectionLines = () => {
     };
     
     // 绘制网格和坐标系统（可选）
-    const showGrid = true; // 设置为 false 可以隐藏网格
-    const showAxes = true; // 设置为 false 可以隐藏坐标轴
+    const showGrid = false; // 设置为 false 可以隐藏网格
+    const showAxes = false; // 设置为 false 可以隐藏坐标轴
     const showReferencePoints = false; // 设置为 false 可以隐藏参考点（默认隐藏）
     
     console.log('🔧 网格配置:');
@@ -1690,6 +1690,54 @@ const createConnectionLines = () => {
     console.log('  - 绿色 (#00ff00) - Y轴');
     console.log('⚠️  所有连接线已清除，仅保留网格系统');
     
+    // 加载并绘制保存的连线
+    async function loadAndDrawSavedLines() {
+      try {
+        // 动态导入连线数据
+        const linesData = await import('../data/tournament-lines.json');
+        
+        console.log('📦 加载连线数据:', linesData.default);
+        console.log(`✅ 成功加载 ${linesData.default.lines.length} 条连线`);
+        
+        // 绘制每条连线
+        linesData.default.lines.forEach((record: any, index: number) => {
+          try {
+            switch (record.type) {
+              case 'line':
+                drawLine(record.params.x1, record.params.y1, record.params.x2, record.params.y2, record.params.color, record.params.strokeWidth);
+                break;
+              case 'path':
+                drawPath(record.params.pathData, record.params.color, record.params.strokeWidth);
+                break;
+              case 'arrowLine':
+                drawArrowLine(record.params.x1, record.params.y1, record.params.x2, record.params.y2, record.params.color);
+                break;
+              case 'curvedLine':
+                drawCurvedLine(record.params.x1, record.params.y1, record.params.x2, record.params.y2, record.params.color);
+                break;
+              case 'rect':
+                drawRect(record.params.x, record.params.y, record.params.width, record.params.height, record.params.color);
+                break;
+              case 'circle':
+                drawCircle(record.params.cx, record.params.cy, record.params.r, record.params.color);
+                break;
+              default:
+                console.warn(`⚠️ 未知连线类型: ${record.type}`);
+            }
+          } catch (error) {
+            console.error(`❌ 绘制第${index + 1}条连线时出错:`, error);
+          }
+        });
+        
+        console.log('✅ 所有连线绘制完成！');
+      } catch (error) {
+        console.error('❌ 加载连线数据失败:', error);
+      }
+    }
+    
+    // 调用函数加载并绘制连线
+    loadAndDrawSavedLines();
+    
   }
 };
 
@@ -2103,8 +2151,8 @@ onBeforeUnmount(() => {
   left: calc(80px + 10px + 190px + 40px); /* 在胜者7右侧40px */
   top: calc(20px + 80px - 160px); /* 与胜者7同一高度，向下移动80px，向上移动160px */
   background-color: #fff7ed !important;
-  border: 1px solid #111111 !important;
-  color: #0a0a0a !important;
+  border: 1px solid #f59e0b !important;
+  color: #c2410c !important;
   z-index: 5;
 }
 
@@ -2113,9 +2161,9 @@ onBeforeUnmount(() => {
   position: absolute;
   left: calc(80px + 10px + 100.5px + 2px); /* 败者框宽度80px + 间距10px + 向右移动100.5px + 2px */
   top: calc(20px - 40px); /* 向上移动40px = -20px */
-  background-color: #fff7ed !important;
-  border: 1px solid #f59e0b !important;
-  color: #c2410c !important;
+  background-color: #eff6ff !important;
+  border: 2px solid #3b82f6 !important;
+  color: #1e40af !important;
   z-index: 5;
 }
 
@@ -2130,9 +2178,9 @@ onBeforeUnmount(() => {
   position: absolute;
   left: calc(80px + 10px + 100.5px - 540px + 160px + 5px + 1000px - 350px + 110px - 20px + 5px); /* 向右移动5px */
   top: calc(60px - 40px - 40px); /* 向上移动40px + 40px = -20px */
-  background-color: #fff7ed !important;
-  border: 1px solid #f59e0b !important;
-  color: #c2410c !important;
+  background-color: #eff6ff !important;
+  border: 2px solid #3b82f6 !important;
+  color: #1e40af !important;
   z-index: 5;
 }
 
@@ -2167,9 +2215,9 @@ onBeforeUnmount(() => {
   position: absolute;
   left: calc(80px + 10px + 100.5px - 540px + 160px + 5px + 1000px + 450px + 50px - 120px + 120px - 2px); /* 向左移动2px */
   top: calc(60px - 20px - 40px + 20px); /* 向上移动20px + 40px - 20px = -20px */
-  background-color: #fff7ed !important;
-  border: 1px solid #f59e0b !important;
-  color: #c2410c !important;
+  background-color: #eff6ff !important;
+  border: 2px solid #3b82f6 !important;
+  color: #1e40af !important;
   z-index: 5;
 }
 
@@ -2179,9 +2227,9 @@ onBeforeUnmount(() => {
   position: absolute;
   left: calc(80px + 10px + 100.5px - 540px + 160px + 5px + 1000px + 450px - 450px - 60px - 60px - 100px - 140px - 10px - 60px - 120px - 10px); /* 向左移动10px + 60px + 120px + 10px = 200px */
   top: calc(120px - 80px - 80px - 40px + 20px); /* 向上移动80px + 80px + 40px - 20px = -100px */
-  background-color: #fff7ed !important;
-  border: 1px solid #f59e0b !important;
-  color: #c2410c !important;
+  background-color: #eff6ff !important;
+  border: 2px solid #3b82f6 !important;
+  color: #1e40af !important;
   z-index: 5;
 }
 
@@ -2190,9 +2238,9 @@ onBeforeUnmount(() => {
   position: absolute;
   left: calc(80px + 10px + 100.5px - 540px + 160px + 5px + 1000px + 450px + 180px + 100px - 340px - 10px - 60px - 120px - 10px); /* 向左移动10px + 60px + 120px + 10px = 200px */
   top: calc(80px - 40px - 80px - 40px + 20px); /* 向上移动40px + 80px + 40px - 20px = -60px */
-  background-color: #fff7ed !important;
-  border: 1px solid #f59e0b !important;
-  color: #c2410c !important;
+  background-color: #eff6ff !important;
+  border: 2px solid #3b82f6 !important;
+  color: #1e40af !important;
   z-index: 5;
 }
 
@@ -2201,9 +2249,9 @@ onBeforeUnmount(() => {
   position: absolute;
   left: calc(80px + 10px + 100.5px - 540px + 160px + 5px + 1000px + 450px - 450px - 60px - 60px - 100px - 140px - 10px - 60px + 40px + 80px + 120px + 5px); /* 胜者2位置 + 40px + 80px + 120px + 5px = 245px */
   top: calc(120px - 80px - 80px - 40px + 20px); /* 与胜者2相同的垂直位置 + 20px */
-  background-color: #fff7ed !important;
-  border: 1px solid #f59e0b !important;
-  color: #c2410c !important;
+  background-color: #eff6ff !important;
+  border: 2px solid #3b82f6 !important;
+  color: #1e40af !important;
   z-index: 5;
 }
 
@@ -2212,9 +2260,9 @@ onBeforeUnmount(() => {
   position: absolute;
   left: calc(80px + 10px + 100.5px - 540px + 160px + 5px + 1000px + 450px + 180px + 100px - 340px - 10px - 60px + 40px + 80px + 120px); /* 胜者16位置 + 40px + 80px + 120px = 240px */
   top: calc(80px - 40px - 80px - 40px + 20px); /* 与胜者16相同的垂直位置 + 20px */
-  background-color: #fff7ed !important;
-  border: 1px solid #f59e0b !important;
-  color: #c2410c !important;
+  background-color: #eff6ff !important;
+  border: 2px solid #3b82f6 !important;
+  color: #1e40af !important;
   z-index: 5;
 }
 
@@ -2223,9 +2271,9 @@ onBeforeUnmount(() => {
   position: absolute;
   left: calc(80px + 10px + 100.5px - 540px + 160px + 5px + 1000px + 450px - 450px - 60px - 60px - 100px - 140px - 10px - 60px + 40px + 20px); /* 胜者2和胜者3的中间位置 + 20px */
   top: calc(120px - 80px - 80px - 40px + 40px - 80px - 40px + 20px); /* 胜者2下方40px - 80px - 40px + 20px = -60px */
-  background-color: #fff7ed !important;
-  border: 1px solid #f59e0b !important;
-  color: #c2410c !important;
+  background-color: #eff6ff !important;
+  border: 2px solid #3b82f6 !important;
+  color: #1e40af !important;
   z-index: 5;
 }
 
@@ -2234,9 +2282,9 @@ onBeforeUnmount(() => {
   position: absolute;
   left: calc(80px + 10px + 100.5px - 540px + 160px + 5px + 1000px + 450px + 180px + 100px - 340px - 10px - 60px + 40px + 20px); /* 胜者16和胜者14的中间位置 + 20px */
   top: calc(80px - 40px - 80px - 40px + 40px - 80px - 40px + 20px); /* 胜者16下方40px - 80px - 40px + 20px = -60px */
-  background-color: #fff7ed !important;
-  border: 1px solid #f59e0b !important;
-  color: #c2410c !important;
+  background-color: #eff6ff !important;
+  border: 2px solid #3b82f6 !important;
+  color: #1e40af !important;
   z-index: 5;
 }
 
@@ -2267,9 +2315,9 @@ onBeforeUnmount(() => {
   position: absolute;
   left: calc(80px + 10px + 100.5px - 540px + 160px + 5px + 1000px + 450px - 450px - 60px - 60px - 100px - 140px - 10px - 60px + 40px + 20px + 80px + 240px + 80px - 40px - 300px); /* 胜者17位置 + 80px + 240px + 80px - 40px - 300px = 60px */
   top: calc(120px - 80px - 80px - 40px + 40px - 80px - 40px - 240px + 160px + 20px); /* 胜者17位置 - 240px + 160px + 20px = -60px */
-  background-color: #fff7ed !important;
-  border: 1px solid #f59e0b !important;
-  color: #c2410c !important;
+  background-color: #eff6ff !important;
+  border: 2px solid #3b82f6 !important;
+  color: #1e40af !important;
   z-index: 5;
 }
 
@@ -2278,9 +2326,9 @@ onBeforeUnmount(() => {
   position: absolute;
   left: calc(80px + 10px + 100.5px - 540px + 160px + 5px + 1000px + 450px - 450px - 60px - 60px - 100px - 140px - 10px - 60px + 40px + 20px + 80px + 240px + 80px + 80px + 40px - 40px + 300px + 26px); /* 胜者19位置 + 80px + 40px - 40px + 300px = 380px */
   top: calc(120px - 80px - 80px - 40px + 40px - 80px - 40px - 240px + 160px + 20px); /* 与胜者19相同的垂直位置 + 20px */
-  background-color: #fff7ed !important;
-  border: 1px solid #f59e0b !important;
-  color: #c2410c !important;
+  background-color: #eff6ff !important;
+  border: 2px solid #3b82f6 !important;
+  color: #1e40af !important;
   z-index: 5;
 }
 
@@ -2289,9 +2337,9 @@ onBeforeUnmount(() => {
   position: absolute;
   left: calc(80px + 10px + 100.5px - 540px + 160px + 5px + 1000px + 450px - 450px - 60px - 60px - 100px - 140px - 10px - 60px + 40px + 20px + 80px + 240px + 80px + 80px + 40px - 60px - 40px - 150px); /* 胜者20位置 - 60px - 40px - 150px = -250px */
   top: calc(120px - 80px - 80px - 40px + 40px - 80px - 40px - 240px + 160px - 40px - 40px + 20px); /* 胜者20位置 - 40px - 40px + 20px = -60px */
-  background-color: #fff7ed !important;
-  border: 1px solid #f59e0b !important;
-  color: #c2410c !important;
+  background-color: #eff6ff !important;
+  border: 2px solid #3b82f6 !important;
+  color: #1e40af !important;
   z-index: 5;
 }
 
@@ -2311,9 +2359,9 @@ onBeforeUnmount(() => {
   position: absolute;
   left: calc(80px + 10px + 100.5px - 540px + 160px + 5px + 1000px + 450px - 450px - 60px - 60px - 100px - 140px - 10px - 60px + 40px + 20px + 80px + 240px + 80px + 80px + 40px - 60px - 40px - 70px); /* 胜者21位置 */
   top: calc(120px - 80px - 80px - 40px + 40px - 80px - 40px - 240px + 160px - 40px - 40px + 20px - 80px); /* 胜者21位置 - 40px */
-  background-color: #fff7ed !important;
-  border: 1px solid #f59e0b !important;
-  color: #c2410c !important;
+  background-color: #eff6ff !important;
+  border: 2px solid #3b82f6 !important;
+  color: #1e40af !important;
   z-index: 5;
 }
 
@@ -2390,7 +2438,7 @@ onBeforeUnmount(() => {
   align-items: center !important;
   justify-content: center !important;
   position: absolute !important;
-  right: -140px !important; /* 定位在选手32右侧，向左移动60px */
+  right: -220px !important; /* 定位在选手32右侧，向右移动80px */
   top: 0 !important;
   z-index: 10 !important;
   background-color: #dcfce7 !important; /* 绿色背景 */
