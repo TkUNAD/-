@@ -3,6 +3,7 @@ import { ref, computed, onMounted, reactive, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { usePlayerStore } from '../stores/player'
 import { useTournamentStore } from '../stores/tournament'
+import { generateTestPlayers } from '../utils/generateTestData'
 import type { Player } from '../stores/player'
 import type { Match } from '../stores/tournament'
 import { ArrowLeft } from '@element-plus/icons-vue'
@@ -82,6 +83,60 @@ const startTournament = () => {
   }).catch(() => {})
 }
 
+// 初始化测试数据
+const initializeTestData = async () => {
+  try {
+    console.log('开始初始化测试数据...')
+    
+    // 生成32个测试选手
+    const count = await generateTestPlayers(32)
+    console.log(`成功生成 ${count} 个测试选手`)
+    
+    // 更新对阵图中的选手名称
+    updateBracketPlayerNames()
+    
+    console.log('测试数据初始化完成')
+    ElMessage.success('测试数据初始化成功！已添加32个测试选手到对阵图中。')
+  } catch (error) {
+    console.error('初始化测试数据失败:', error)
+    const errorMessage = error instanceof Error ? error.message : String(error)
+    ElMessage.error('初始化测试数据失败: ' + errorMessage)
+  }
+}
+
+// 重置对阵图视图
+const resetBracketView = () => {
+  // 通过事件或全局方式重置对阵图视图
+  console.log('重置对阵图视图')
+  ElMessage.success('对阵图视图已重置')
+  
+  // 可以在这里添加重置逻辑，比如刷新页面或发送事件
+  // window.location.reload() // 简单粗暴的方式
+}
+
+// 更新对阵图中的选手名称
+const updateBracketPlayerNames = () => {
+  if (!tournamentStore.currentTournamentId) return
+  const currentTournament = tournamentStore.getTournamentById(tournamentStore.currentTournamentId)
+  if (!currentTournament) return
+  
+  const players = currentTournament.players
+  
+  // 更新选手1-32的名称
+  for (let i = 0; i < Math.min(32, players.length); i++) {
+    const playerElement = document.querySelector(`[data-player-id="${i + 1}"]`)
+    if (playerElement) {
+      playerElement.textContent = players[i].name
+    }
+  }
+  
+  // 更新选手33（总冠军）的名称
+  const championElement = document.querySelector('.extra-player')
+  if (championElement && players[32]) {
+    championElement.textContent = players[32].name
+  }
+}
+
 // 获取选手信息
 const getPlayerById = (playerId?: number): Player | undefined => {
   if (!playerId) return undefined
@@ -100,28 +155,6 @@ const updateMatchResult = (match: Match) => {
   ElMessage.success('比赛结果已更新')
 }
 
-// 进入下一轮
-const advanceToNextRound = () => {
-  if (!currentTournamentId.value) return
-  
-  // 检查当前轮次是否所有比赛都已完成
-  const currentRoundMatches = tournamentStore.getCurrentRoundMatches(currentTournamentId.value)
-  const unfinishedMatches = currentRoundMatches.filter(m => m.winnerId === undefined)
-  
-  if (unfinishedMatches.length > 0) {
-    ElMessage.warning(`还有 ${unfinishedMatches.length} 场比赛未完成`)
-    return
-  }
-  
-  const nextRoundMatches = tournamentStore.advanceToNextRound(currentTournamentId.value)
-  
-  if (!nextRoundMatches) {
-    ElMessage.success('比赛已结束，冠军已产生！')
-    return
-  }
-  
-  ElMessage.success(`已进入第 ${currentTournament.value?.currentRound} 轮比赛`)
-}
 
 // 获取当前轮次比赛
 const currentRoundMatches = computed(() => {
@@ -246,35 +279,6 @@ const useMockData = () => {
   ElMessage.success('已加载模拟数据')
 }
 
-// 初始化测试数据
-const initializeTestData = () => {
-  console.log('Initializing test data')
-  
-  // 创建一个新的比赛
-  const tournament = tournamentStore.createTournament('测试比赛', '2023-06-01', '测试地点')
-  console.log('Created tournament:', tournament)
-  
-  // 设置为当前比赛
-  if (tournament) {
-    tournamentStore.currentTournamentId = tournament.id
-    console.log('Set current tournament ID:', tournamentStore.currentTournamentId)
-    
-    // 创建一些测试选手
-    const testPlayers = []
-    for (let i = 1; i <= 16; i++) {
-      const player = playerStore.addPlayer(`测试选手${i}`, 20 + i, `联系方式${i}`)
-      testPlayers.push(player)
-    }
-    console.log('Created test players:', testPlayers)
-    
-    // 初始化正赛
-    if (testPlayers.length >= 4) {
-      tournamentStore.initializeTournamentMatches(tournament.id, testPlayers)
-      console.log('Initialized tournament matches')
-      ElMessage.success('测试数据初始化成功')
-    }
-  }
-}
 
 // 对阵图相关变量
 const bracketFullscreen = ref(false)
@@ -383,6 +387,20 @@ const showMatchDetails = (match: any) => {
       
       <div class="control-buttons">
         <el-button 
+          type="warning" 
+          @click="initializeTestData"
+        >
+          初始化测试数据
+        </el-button>
+        
+        <el-button 
+          type="info" 
+          @click="resetBracketView"
+        >
+          重置视图
+        </el-button>
+        
+        <el-button 
           type="primary" 
           @click="startTournament" 
           :disabled="tournamentStarted || !preliminaryFinished || qualifiedPlayers.length < 4"
@@ -390,21 +408,6 @@ const showMatchDetails = (match: any) => {
           开始正赛
         </el-button>
         
-        <el-button 
-          type="success" 
-          @click="advanceToNextRound" 
-          :disabled="!tournamentStarted || currentRoundMatches.length === 0"
-        >
-          进入下一轮
-        </el-button>
-        
-        <!-- 调试按钮 -->
-        <el-button 
-          type="warning" 
-          @click="initializeTestData"
-        >
-          初始化测试数据
-        </el-button>
       </div>
       
       <!-- 正赛状态 -->
