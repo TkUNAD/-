@@ -27,13 +27,13 @@
           <div class="winners-bracket">
             <h3 class="bracket-title bracket-title-left">胜者组</h3>
             <!-- 第一轮标签 -->
-            <div class="first-round-label">胜者组第一轮（16进8）</div>
+            <div class="second-round-label">胜者组第一轮（16进8）</div>
             <!-- 第二轮标签 -->
-            <div class="second-round-label">胜者组第二轮（8进4）</div>
+            <div class="third-round-label">胜者组第二轮（8进4）</div>
             <!-- 第三轮标签 -->
-            <div class="third-round-label">胜者组第三轮（4进2）</div>
+            <div class="fourth-round-label">胜者组第三轮（4进2）</div>
             <!-- 第四轮标签 -->
-            <div class="fourth-round-label">胜者组第四轮（2进1）</div>
+            <div class="fifth-round-label">胜者组第四轮（2进1）</div>
             <div class="battle-tree">
               <ul>
                 <!-- 冠军 -->
@@ -264,7 +264,7 @@
                 <li class="losers-bracket-root">
                   <!-- 败者组轮次标签 -->
                   <div class="loser-round-label loser-round-1">败者组第一轮（16进8）</div>
-                  <div class="loser-round-label loser-round-2">败者组第二轮（18进8）</div>
+                  <div class="loser-round-label loser-round-2">败者组第二轮（16进8）</div>
                   <div class="loser-round-label loser-round-3">败者组第三轮（8进4）</div>
                   <div class="loser-round-label loser-round-4">败者组第四轮（8进4）</div>
                   <div class="loser-round-label loser-round-5">败者组第五轮（4进2）</div>
@@ -1791,6 +1791,11 @@ onBeforeUnmount(() => {
   border-radius: 4px;
   background-color: #fff;
   box-sizing: border-box;
+  /* 全局禁用文本选择和复制 */
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
 }
 
 
@@ -1806,6 +1811,11 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
+  /* 禁用文本选择和复制 */
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
 }
 
 .tournament-bracket:active {
@@ -1883,6 +1893,11 @@ onBeforeUnmount(() => {
   overflow: visible;
   display: flex;
   justify-content: center;
+  /* 禁用文本选择和复制 */
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
 }
 
 .battle-tree > ul {
@@ -1982,6 +1997,11 @@ onBeforeUnmount(() => {
   background-color: #eff6ff; /* 统一浅蓝色背景 */
   position: relative; /* 保持原有相对定位 */
   box-shadow: 0 2px 4px rgba(59, 130, 246, 0.1); /* 统一阴影效果 */
+  /* 禁用文本选择和复制，但保持点击功能 */
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
 }
 
 .battle-tree .member:hover {
@@ -1990,6 +2010,18 @@ onBeforeUnmount(() => {
   border: 2px solid #1d4ed8; /* 悬停时更深的蓝色边框 */
   box-shadow: 0 4px 8px rgba(59, 130, 246, 0.2); /* 悬停时更明显的阴影 */
   transform: translateY(-1px); /* 悬停时轻微上移效果 */
+  cursor: pointer; /* 添加手型光标 */
+}
+
+/* 选手框点击样式 */
+.battle-tree .member[data-player-id] {
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.battle-tree .member[data-player-id]:active {
+  transform: scale(0.95);
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3);
 }
 
 .battle-tree .champion {
@@ -2088,12 +2120,12 @@ onBeforeUnmount(() => {
   z-index: 10;
 }
 
-/* 第二轮标签样式 */
+/* 第一轮标签样式 */
 .second-round-label {
   position: absolute;
   left: 0; /* 定位在左侧 */
   bottom: 0; /* 定位在胜者组底部 */
-  transform: translateX(-100%) translateX(-310px) translateY(50%) translateY(-285px); /* 向上更多，定位在第二轮（16名选手）位置 */
+  transform: translateX(-100%) translateX(-310px) translateY(50%) translateY(-205px); /* 向下移动80px，从-285px改为-205px */
   background-color: #f0f9ff;
   border: 1px solid #3b82f6;
   border-radius: 6px;
@@ -2107,12 +2139,12 @@ onBeforeUnmount(() => {
   z-index: 10;
 }
 
-/* 第三轮标签样式 (1/8决赛, 8名选手) */
+/* 第二轮标签样式 (1/4决赛, 4名选手) */
 .third-round-label {
   position: absolute;
   left: 0;
   bottom: 0;
-  transform: translateX(-100%) translateX(-310px) translateY(50%) translateY(-365px); /* 继续向上，定位在第三轮位置 */
+  transform: translateX(-100%) translateX(-310px) translateY(50%) translateY(-285px); /* 向下移动80px，从-365px改为-285px */
   background-color: #f0f9ff;
   border: 1px solid #3b82f6;
   border-radius: 6px;
@@ -2126,12 +2158,31 @@ onBeforeUnmount(() => {
   z-index: 10;
 }
 
-/* 第四轮标签样式 (1/4决赛, 4名选手) */
+/* 第三轮标签样式 (1/4决赛, 4名选手) */
 .fourth-round-label {
   position: absolute;
   left: 0;
   bottom: 0;
-  transform: translateX(-100%) translateX(-310px) translateY(50%) translateY(-445px); /* 继续向上，定位在第四轮位置 */
+  transform: translateX(-100%) translateX(-310px) translateY(50%) translateY(-365px); /* 向下移动80px，从-445px改为-365px */
+  background-color: #f0f9ff;
+  border: 1px solid #3b82f6;
+  border-radius: 6px;
+  padding: 10px 16px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #1e40af;
+  text-align: center;
+  white-space: nowrap;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  z-index: 10;
+}
+
+/* 第四轮标签样式 (1/2决赛, 2名选手) */
+.fifth-round-label {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  transform: translateX(-100%) translateX(-310px) translateY(50%) translateY(-445px); /* 向下移动40px，从-485px改为-445px */
   background-color: #f0f9ff;
   border: 1px solid #3b82f6;
   border-radius: 6px;
