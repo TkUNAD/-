@@ -346,6 +346,52 @@ const testWinnerGroupLogic = () => {
   ElMessage.info('胜者组逻辑测试完成，请查看控制台')
 }
 
+// 测试比赛逻辑修复
+const testTournamentLogicFix = () => {
+  console.log('=== 测试比赛逻辑修复 ===')
+  
+  if (!currentTournament.value) {
+    ElMessage.warning('请先创建比赛')
+    return
+  }
+  
+  console.log('当前比赛信息:')
+  console.log(`  - 比赛ID: ${currentTournament.value.id}`)
+  console.log(`  - 比赛名称: ${currentTournament.value.name}`)
+  console.log(`  - 当前轮次: ${currentTournament.value.currentRound}`)
+  console.log(`  - 比赛数量: ${currentTournament.value.matches.length}`)
+  
+  // 检查比赛结果
+  console.log('检查比赛结果...')
+  const allMatches = currentTournament.value.matches
+  const finishedMatches = allMatches.filter(m => m.winnerId !== undefined)
+  const unfinishedMatches = allMatches.filter(m => m.winnerId === undefined)
+  
+  console.log(`  - 总比赛数: ${allMatches.length}`)
+  console.log(`  - 已完成: ${finishedMatches.length}`)
+  console.log(`  - 未完成: ${unfinishedMatches.length}`)
+  
+  // 检查选手分配
+  console.log('检查选手分配...')
+  const playersWithMatches = new Set<number>()
+  allMatches.forEach(m => {
+    if (m.player1Id) playersWithMatches.add(m.player1Id)
+    if (m.player2Id) playersWithMatches.add(m.player2Id)
+  })
+  console.log(`  - 参与比赛的选手数: ${playersWithMatches.size}`)
+  console.log(`  - 总选手数: ${currentTournament.value.players.length}`)
+  
+  // 检查败者组映射
+  console.log('检查败者组第一轮映射...')
+  console.log(`  - 映射表大小: ${loserRound1DataSourceToPlayerMap.size}`)
+  loserRound1DataSourceToPlayerMap.forEach((playerId, dataSource) => {
+    const player = currentTournament.value?.players.find(p => p.id === playerId)
+    console.log(`  - ${dataSource}: 选手${playerId} (${player?.name || '未找到'})`)
+  })
+  
+  ElMessage.info('比赛逻辑修复测试完成，请查看控制台')
+}
+
 // 测试胜者组到败者组的位置映射修复
 const testWinnerToLoserMapping = () => {
   console.log('开始测试胜者组到败者组的位置映射修复...')
@@ -898,12 +944,26 @@ const getLoserRound1Position = (playerId: number): number => {
 
 // 获取胜者组第二轮对手
 const getWinnerRound2Opponent = (playerId: number, position: number): number | null => {
+  // 根据用户要求的配对规则：
   // 胜者1vs胜者3, 胜者5vs胜者7, 胜者9vs胜者11, 胜者13vs胜者15
-  if (position % 2 === 1) {
-    return position + 1
-  } else {
-    return position - 1
+  if (position === 1) {
+    return 3  // 胜者1的对手是胜者3
+  } else if (position === 3) {
+    return 1  // 胜者3的对手是胜者1
+  } else if (position === 5) {
+    return 7  // 胜者5的对手是胜者7
+  } else if (position === 7) {
+    return 5  // 胜者7的对手是胜者5
+  } else if (position === 9) {
+    return 11  // 胜者9的对手是胜者11
+  } else if (position === 11) {
+    return 9  // 胜者11的对手是胜者9
+  } else if (position === 13) {
+    return 15  // 胜者13的对手是胜者15
+  } else if (position === 15) {
+    return 13  // 胜者15的对手是胜者13
   }
+  return null
 }
 
 // 获取胜者组第三轮位置
@@ -914,12 +974,18 @@ const getWinnerRound3Position = (currentPosition: number): number => {
 
 // 获取胜者组第三轮对手
 const getWinnerRound3Opponent = (playerId: number, position: number): number | null => {
-  // 胜者1vs胜者2, 胜者3vs胜者4
-  if (position % 2 === 1) {
-    return position + 1
-  } else {
-    return position - 1
+  // 根据用户要求的配对规则：
+  // 胜者1vs胜者5, 胜者9vs胜者13
+  if (position === 1) {
+    return 5  // 胜者1的对手是胜者5
+  } else if (position === 5) {
+    return 1  // 胜者5的对手是胜者1
+  } else if (position === 9) {
+    return 13  // 胜者9的对手是胜者13
+  } else if (position === 13) {
+    return 9  // 胜者13的对手是胜者9
   }
+  return null
 }
 
 // 获取胜者组第四轮位置（决赛）
@@ -1594,10 +1660,20 @@ const handleWinnerGroupClick = (event: Event, element: HTMLElement) => {
   }
   
   // 确定轮次
+  // 胜者组第一轮的元素没有data-source，需要通过DOM结构判断
   let round = 'winner-round1'
-  if (dataSource?.includes('round2')) round = 'winner-round2'
-  else if (dataSource?.includes('round3')) round = 'winner-round3'
-  else if (dataSource?.includes('round4')) round = 'winner-round4'
+  
+  // 检查是否在胜者组第一轮（通过检查是否包含data-player-id的子元素）
+  const hasPlayerIdChild = element.querySelector('[data-player-id]')
+  if (hasPlayerIdChild) {
+    round = 'winner-round1'
+  } else if (dataSource?.includes('round2')) {
+    round = 'winner-round2'
+  } else if (dataSource?.includes('round3')) {
+    round = 'winner-round3'
+  } else if (dataSource?.includes('round4')) {
+    round = 'winner-round4'
+  }
   
   // 检查是否已有比赛结果
   const matchId = `${Math.min(player.id, opponent.id)}-${Math.max(player.id, opponent.id)}-${round}`
@@ -2441,9 +2517,20 @@ const getLoserGroupTargetPosition = (winnerGroup: 'A' | 'B' | 'C' | 'D', round: 
   }
   
   console.log(`目标小组: ${targetGroup}, 轮次: ${round}`)
-  console.log(`小组位置映射:`, groupPositions[targetGroup as keyof typeof groupPositions])
+  const groupKey = targetGroup as keyof typeof groupPositions
+  const groupPositionMap = groupPositions[groupKey]
+  if (!groupPositionMap) {
+    console.warn(`无法找到小组 ${targetGroup} 的位置映射`)
+    return ''
+  }
+  console.log(`小组位置映射:`, groupPositionMap)
   
-  const position = groupPositions[targetGroup as keyof typeof groupPositions][round as keyof typeof groupPositions[typeof targetGroup]]
+  const roundKey = round as keyof typeof groupPositionMap
+  const position = groupPositionMap[roundKey]
+  if (!position) {
+    console.warn(`无法找到小组 ${targetGroup} 在轮次 ${round} 的位置`)
+    return ''
+  }
   
   if (round === 8) {
     const result = 'winner-round8-1' // 第八轮只有一个位置
@@ -2473,7 +2560,7 @@ const submitMatchResult = (winnerId: number) => {
   
   // 如果是重新选择，需要清除之前的结果
   if (isReplay) {
-    clearPreviousMatchResult(player1Id, player2Id)
+    clearPreviousMatchResult(player1Id, player2Id, matchId)
   }
   
   // 保存比赛结果
@@ -2527,20 +2614,286 @@ const submitMatchResult = (winnerId: number) => {
 }
 
 // 清除之前的比赛结果
-const clearPreviousMatchResult = (player1Id: number, player2Id: number) => {
-  console.log(`清除选手${player1Id}和选手${player2Id}的之前结果`)
+const clearPreviousMatchResult = (player1Id: number, player2Id: number, matchId: string) => {
+  console.log(`[clearPreviousMatchResult] 清除选手${player1Id}和选手${player2Id}的之前结果，matchId: ${matchId}`)
   
-  // 计算对应的胜者组和败者组位置
-  const winnerGroupPos = tournamentLogic.getWinnerGroupPosition(player1Id)
-  const loserGroupPos = tournamentLogic.getLoserGroupPosition(player1Id)
+  const player1 = getPlayerByIdNew(player1Id)
+  const player2 = getPlayerByIdNew(player2Id)
   
-  console.log(`需要清除胜者组第${winnerGroupPos}位和败者组第${loserGroupPos}位`)
+  if (!player1 || !player2) {
+    console.error('[clearPreviousMatchResult] 找不到选手信息')
+    return
+  }
   
-  // 清除胜者组中的选手
-  clearWinnerGroupPosition(winnerGroupPos)
+  // 根据matchId判断轮次，清除对应轮次的结果
+  if (matchId.includes('winner-round1')) {
+    // 清除胜者组第一轮的结果
+    console.log('[clearPreviousMatchResult] 清除胜者组第一轮结果')
+    clearWinnerGroupRound1Result(player1, player2)
+  } else if (matchId.includes('winner-round2')) {
+    // 清除胜者组第二轮的结果
+    console.log('[clearPreviousMatchResult] 清除胜者组第二轮结果')
+    clearWinnerGroupRound2Result(player1, player2)
+  } else if (matchId.includes('winner-round3')) {
+    // 清除胜者组第三轮的结果
+    console.log('[clearPreviousMatchResult] 清除胜者组第三轮结果')
+    clearWinnerGroupRound3Result(player1, player2)
+  } else if (matchId.includes('winner-round4')) {
+    // 清除胜者组第四轮的结果
+    console.log('[clearPreviousMatchResult] 清除胜者组第四轮结果')
+    clearWinnerGroupRound4Result(player1, player2)
+  } else {
+    // 默认清除初始比赛的结果
+    console.log('[clearPreviousMatchResult] 清除初始比赛结果')
+    
+    // 清除初始选手框的状态
+    clearInitialPlayerBox(player1Id)
+    clearInitialPlayerBox(player2Id)
+    
+    // 清除胜者组第一轮中的结果（如果这两个选手已经在胜者组第一轮中）
+    clearWinnerGroupRound1Result(player1, player2)
+    
+    // 清除败者组第一轮中的结果（如果这两个选手已经在败者组第一轮中）
+    clearLoserGroupRound1Result(player1, player2)
+    
+    // 清除胜者组第二轮及之后的结果（如果已移动）
+    clearWinnerGroupRound2Result(player1, player2)
+    clearWinnerGroupRound3Result(player1, player2)
+    clearWinnerGroupRound4Result(player1, player2)
+  }
+}
+
+// 清除胜者组第一轮的结果
+const clearWinnerGroupRound1Result = (player1: Player, player2: Player) => {
+  console.log(`[clearWinnerGroupRound1Result] 清除选手 ${player1.name} 和 ${player2.name} 在胜者组第一轮中的结果`)
   
-  // 清除败者组中的选手
-  clearLoserGroupPosition(loserGroupPos)
+  // 方法1：通过遍历所有胜者组第一轮的位置来查找并清除
+  for (let pos = 1; pos <= 16; pos++) {
+    const player1Id = (pos - 1) * 2 + 1
+    const player2Id = (pos - 1) * 2 + 2
+    
+    // 查找包含这些选手ID的元素
+    const player1Element = document.querySelector(`[data-player-id="${player1Id}"]`) as HTMLElement
+    const player2Element = document.querySelector(`[data-player-id="${player2Id}"]`) as HTMLElement
+    
+    if (player1Element || player2Element) {
+      // 向上查找包含选手名称的.member元素
+      const searchElement = player1Element || player2Element
+      let current: HTMLElement | null = searchElement.parentElement
+      
+      for (let i = 0; i < 4 && current; i++) {
+        const memberElement = current.querySelector('.member') as HTMLElement
+        if (memberElement) {
+          const memberText = memberElement.textContent?.trim()
+          // 检查这个member元素是否包含这两个选手的名称
+          if (memberText === player1.name || memberText === player2.name) {
+            // 检查这个元素是否在胜者组第一轮（包含data-player-id的子元素）
+            const hasPlayerIdChild = memberElement.parentElement?.querySelector('[data-player-id]')
+            if (hasPlayerIdChild) {
+              console.log(`[clearWinnerGroupRound1Result] 找到并清除位置 ${pos} 的选手: ${memberText}`)
+              memberElement.textContent = `胜者${pos}`
+              resetElementStyle(memberElement)
+              break
+            }
+          }
+        }
+        current = current.parentElement
+      }
+    }
+  }
+  
+  // 方法2：直接遍历所有.member元素（备用方法）
+  const allMembers = document.querySelectorAll('.winners-bracket .member')
+  for (const member of Array.from(allMembers)) {
+    const memberText = member.textContent?.trim()
+    if (memberText === player1.name || memberText === player2.name) {
+      // 检查这个元素是否在胜者组第一轮（包含data-player-id的子元素）
+      const hasPlayerIdChild = member.parentElement?.querySelector('[data-player-id]')
+      if (hasPlayerIdChild) {
+        // 尝试获取位置
+        const foundPosition = getWinnerRound1PositionFromElement(member as HTMLElement)
+        if (foundPosition !== null && foundPosition > 0) {
+          const memberElement = member as HTMLElement
+          const positionText = `胜者${foundPosition}`
+          memberElement.textContent = positionText
+          resetElementStyle(memberElement)
+        }
+      }
+    }
+  }
+  
+  // 清除胜者组第二轮中的结果（如果已移动）
+  for (let pos = 1; pos <= 8; pos++) {
+    const element = document.querySelector(`[data-source="winner-round2-${pos}"]`) as HTMLElement
+    if (element && (element.textContent?.trim() === player1.name || element.textContent?.trim() === player2.name)) {
+      console.log(`[clearWinnerGroupRound1Result] 清除胜者组第二轮位置 ${pos} 的选手`)
+      element.textContent = `胜者${pos}`
+      resetElementStyle(element)
+    }
+  }
+}
+
+// 清除败者组第一轮的结果
+const clearLoserGroupRound1Result = (player1: Player, player2: Player) => {
+  console.log(`[clearLoserGroupRound1Result] 清除选手 ${player1.name} 和 ${player2.name} 在败者组第一轮中的结果`)
+  
+  // 清除败者组第一轮中的结果
+  const loserRound1Elements = document.querySelectorAll('.loser-match[data-source*="-"]')
+  for (const element of Array.from(loserRound1Elements)) {
+    const text = element.textContent?.trim()
+    if (text === player1.name || text === player2.name) {
+      const dataSource = element.getAttribute('data-source')
+      if (dataSource) {
+        // 根据data-source确定位置（如"1-2" -> 败者1）
+        const match = dataSource.match(/(\d+)-(\d+)/)
+        if (match) {
+          const pos = Math.ceil(parseInt(match[1]) / 2)
+          console.log(`[clearLoserGroupRound1Result] 清除败者组第一轮位置 ${pos} 的选手`)
+          element.textContent = `败者${pos}`
+          resetElementStyle(element as HTMLElement)
+        }
+      }
+    }
+  }
+  
+  // 清除败者组第二轮中的结果（如果已移动）
+  for (let pos = 1; pos <= 16; pos++) {
+    // 清除败者框
+    const loserElement = document.querySelector(`[data-source="loser-round2-${pos}"]`) as HTMLElement
+    if (loserElement && (loserElement.textContent?.trim() === player1.name || loserElement.textContent?.trim() === player2.name)) {
+      console.log(`[clearLoserGroupRound1Result] 清除败者组第二轮败者框位置 ${pos} 的选手`)
+      loserElement.textContent = `败者${pos}`
+      resetElementStyle(loserElement)
+    }
+    
+    // 清除胜者框
+    const winnerElement = document.querySelector(`.loser-round-2-item-${pos} [data-source="winner-${pos}"]`) as HTMLElement
+    if (winnerElement && (winnerElement.textContent?.trim() === player1.name || winnerElement.textContent?.trim() === player2.name)) {
+      console.log(`[clearLoserGroupRound1Result] 清除败者组第二轮胜者框位置 ${pos} 的选手`)
+      winnerElement.textContent = `胜者${pos}`
+      resetElementStyle(winnerElement)
+    }
+  }
+}
+
+// 清除初始选手框的状态
+const clearInitialPlayerBox = (playerId: number) => {
+  const element = document.querySelector(`[data-player-id="${playerId}"]`) as HTMLElement
+  if (element) {
+    const player = getPlayerByIdNew(playerId)
+    if (player) {
+      // 重置为默认状态
+      element.textContent = `选手${playerId}`
+      element.style.backgroundColor = ''
+      element.style.borderColor = ''
+      element.style.color = ''
+      element.style.borderWidth = ''
+      element.style.fontWeight = ''
+      element.style.opacity = ''
+      element.innerHTML = `选手${playerId}`
+      console.log(`[clearInitialPlayerBox] 已清除选手${playerId}的初始框状态`)
+    }
+  }
+}
+
+// 清除胜者组第二轮的结果
+const clearWinnerGroupRound2Result = (player1: Player, player2: Player) => {
+  // 清除胜者组第二轮中的结果
+  for (let pos = 1; pos <= 8; pos++) {
+    const element = document.querySelector(`[data-source="winner-round2-${pos}"]`) as HTMLElement
+    if (element && (element.textContent?.trim() === player1.name || element.textContent?.trim() === player2.name)) {
+      element.textContent = `胜者${pos}`
+      resetElementStyle(element)
+    }
+  }
+  
+  // 清除胜者组第三轮中的结果（如果已移动）
+  for (let pos = 1; pos <= 4; pos++) {
+    const element = document.querySelector(`[data-source="winner-round3-${pos}"]`) as HTMLElement
+    if (element && (element.textContent?.trim() === player1.name || element.textContent?.trim() === player2.name)) {
+      element.textContent = `胜者${pos}`
+      resetElementStyle(element)
+    }
+  }
+}
+
+// 清除胜者组第三轮的结果
+const clearWinnerGroupRound3Result = (player1: Player, player2: Player) => {
+  // 清除胜者组第三轮中的结果
+  for (let pos = 1; pos <= 4; pos++) {
+    const element = document.querySelector(`[data-source="winner-round3-${pos}"]`) as HTMLElement
+    if (element && (element.textContent?.trim() === player1.name || element.textContent?.trim() === player2.name)) {
+      element.textContent = `胜者${pos}`
+      resetElementStyle(element)
+    }
+  }
+  
+  // 清除胜者组第四轮中的结果（如果已移动）
+  for (let pos = 1; pos <= 2; pos++) {
+    const element = document.querySelector(`[data-source="winner-round4-${pos}"]`) as HTMLElement
+    if (element && (element.textContent?.trim() === player1.name || element.textContent?.trim() === player2.name)) {
+      element.textContent = pos === 1 ? '半决赛1' : '半决赛2'
+      resetElementStyle(element)
+    }
+  }
+}
+
+// 清除胜者组第四轮的结果
+const clearWinnerGroupRound4Result = (player1: Player, player2: Player) => {
+  // 清除胜者组第四轮中的结果
+  for (let pos = 1; pos <= 2; pos++) {
+    const element = document.querySelector(`[data-source="winner-round4-${pos}"]`) as HTMLElement
+    if (element && (element.textContent?.trim() === player1.name || element.textContent?.trim() === player2.name)) {
+      element.textContent = pos === 1 ? '半决赛1' : '半决赛2'
+      resetElementStyle(element)
+    }
+  }
+  
+  // 清除胜者组冠军位置
+  const championElement = document.querySelector('.champion') as HTMLElement
+  if (championElement && (championElement.textContent?.trim() === player1.name || championElement.textContent?.trim() === player2.name)) {
+    championElement.textContent = '胜者组冠军'
+    resetElementStyle(championElement)
+  }
+}
+
+// 辅助函数：重置元素样式
+const resetElementStyle = (element: HTMLElement) => {
+  element.style.backgroundColor = ''
+  element.style.borderColor = ''
+  element.style.color = ''
+  element.style.fontWeight = ''
+  element.style.padding = ''
+  element.style.borderRadius = ''
+  element.style.borderWidth = ''
+  element.style.opacity = ''
+}
+
+// 辅助函数：从元素获取胜者组第一轮位置
+const getWinnerRound1PositionFromElement = (element: HTMLElement): number | null => {
+  // 向上查找包含data-player-id的元素，然后计算位置
+  let current: HTMLElement | null = element.parentElement
+  
+  for (let i = 0; i < 4 && current; i++) {
+    const player1Element = current.querySelector('[data-player-id="1"]')
+    if (player1Element) {
+      // 找到了包含选手1的元素，这是位置1
+      return 1
+    }
+    
+    // 检查其他位置
+    for (let pos = 2; pos <= 16; pos++) {
+      const player1Id = (pos - 1) * 2 + 1
+      const player2Id = (pos - 1) * 2 + 2
+      if (current.querySelector(`[data-player-id="${player1Id}"], [data-player-id="${player2Id}"]`)) {
+        return pos
+      }
+    }
+    
+    current = current.parentElement
+  }
+  
+  return null
 }
 
 // 清除胜者组位置（使用data-source直接定位）
@@ -2649,17 +3002,25 @@ const clearLoserGroupPosition = (position: number) => {
 }
 
 // 更新对阵图显示
-const updateMatchDisplay = (player1Id: number, player2Id: number, winnerId: number) => {
+const updateMatchDisplay = async (player1Id: number, player2Id: number, winnerId: number) => {
   const loserId = winnerId === player1Id ? player2Id : player1Id
   const winner = getPlayerByIdNew(winnerId)
   const loser = getPlayerByIdNew(loserId)
   
-  if (!winner || !loser) return
+  if (!winner || !loser) {
+    console.error('[updateMatchDisplay] 找不到选手信息')
+    return
+  }
   
-  console.log(`比赛结果: ${winner.name} (ID:${winnerId}) 战胜 ${loser.name} (ID:${loserId})`)
+  console.log(`[updateMatchDisplay] 比赛结果: ${winner.name} (ID:${winnerId}) 战胜 ${loser.name} (ID:${loserId})`)
   
-  // 立即移动胜者到下一轮和败者到败者组
-  moveWinnerToNextRound(winnerId, loserId)
+  // 使用 nextTick 确保 DOM 已完全渲染后再移动
+  await nextTick()
+  // 额外等待一小段时间，确保清除操作完成
+  await new Promise(resolve => setTimeout(resolve, 100))
+  
+  // 移动胜者到下一轮和败者到败者组
+  await moveWinnerToNextRound(winnerId, loserId)
 }
 
 // 完整的比赛逻辑系统
@@ -3489,11 +3850,14 @@ const moveToLoserGroupRound5 = (player: Player, position: number) => {
 }
 
 // 移动胜者到下一轮（完整版本）
-const moveWinnerToNextRound = (winnerId: number, loserId: number) => {
+const moveWinnerToNextRound = async (winnerId: number, loserId: number) => {
   const winner = getPlayerByIdNew(winnerId)
   const loser = getPlayerByIdNew(loserId)
   
-  if (!winner || !loser) return
+  if (!winner || !loser) {
+    console.error('找不到选手信息')
+    return
+  }
   
   console.log(`比赛结果: ${winner.name} (ID:${winnerId}) 战胜 ${loser.name} (ID:${loserId})`)
   
@@ -3505,8 +3869,8 @@ const moveWinnerToNextRound = (winnerId: number, loserId: number) => {
   updatePlayerBox(winnerId, winner, 'winner')
   updatePlayerBox(loserId, loser, 'loser')
   
-  // 移动胜者到胜者组第一轮
-  moveToWinnerGroupRound1(winner, winnerGroupPos)
+  // 移动胜者到胜者组第一轮（异步）
+  await moveToWinnerGroupRound1(winner, winnerGroupPos)
   
   // 移动败者到败者组第一轮
   moveToLoserGroupRound1(loser, loserGroupPos)
@@ -3516,127 +3880,174 @@ const moveWinnerToNextRound = (winnerId: number, loserId: number) => {
 }
 
 // 处理胜者组第一轮比赛结果
-const handleWinnerGroupRound1 = (playerId: number, result: 'win' | 'lose') => {
+const handleWinnerGroupRound1 = async (playerId: number, result: 'win' | 'lose') => {
   const player = getPlayerByIdNew(playerId)
-  if (!player) return
-  
-  // 找到胜者组第一轮中的对手
-  const currentTournament = tournamentStore.getTournamentById(tournamentStore.currentTournamentId || 0)
-  if (!currentTournament) return
-  
-  // 查找所有胜者组第一轮中的选手
-  const winnerRound1Elements = document.querySelectorAll('[data-source^="winner-"][data-source*="-"]:not([data-source*="round"])')
-  const winnerRound1Players: Array<{
-    name: string;
-    player: Player;
-    element: Element;
-    dataSource: string | null;
-  }> = []
-  
-  winnerRound1Elements.forEach(element => {
-    const playerName = element.textContent?.trim()
-    if (playerName && !playerName.includes('胜者')) {
-      const foundPlayer = currentTournament.players.find((p: any) => p.name === playerName)
-      if (foundPlayer) {
-        winnerRound1Players.push({
-          name: playerName,
-          player: foundPlayer,
-          element: element,
-          dataSource: element.getAttribute('data-source')
-        })
-      }
-    }
-  })
-  
-  // 找到当前选手的对手及其在胜者组第一轮中的位置信息
-  const currentPlayerIndex = winnerRound1Players.findIndex(p => p.name === player.name)
-  let opponent: Player | null = null
-  let loserDataSource: string | null = null // 失败者在胜者组第一轮中的data-source
-  
-  if (currentPlayerIndex !== -1) {
-    let opponentIndex = -1
-    if (currentPlayerIndex % 2 === 0) {
-      // 偶数位置（0,2,4...）的对手是下一个位置
-      opponentIndex = currentPlayerIndex + 1
-    } else {
-      // 奇数位置（1,3,5...）的对手是前一个位置
-      opponentIndex = currentPlayerIndex - 1
-    }
-    
-    if (opponentIndex >= 0 && opponentIndex < winnerRound1Players.length) {
-      opponent = winnerRound1Players[opponentIndex].player
-      // 获取失败者所在的data-source
-      // 配对中的两个选手应该在同一个data-source元素中（winner-1-2, winner-3-4等）
-      // 优先使用当前选手的data-source，如果失败者也是同一个配对，应该相同
-      const currentPlayerInfo = winnerRound1Players[currentPlayerIndex]
-      const opponentPlayerInfo = winnerRound1Players[opponentIndex]
-      // 如果两个选手的data-source相同，使用它；否则通过计算确定
-      if (currentPlayerInfo.dataSource && opponentPlayerInfo.dataSource && 
-          currentPlayerInfo.dataSource === opponentPlayerInfo.dataSource) {
-        loserDataSource = currentPlayerInfo.dataSource
-      } else {
-        // 如果不同，通过计算配对组的位置来确定data-source
-        const pairIndex = Math.floor(currentPlayerIndex / 2) // 配对组索引（0-15）
-        const dataSourceBase = (pairIndex * 2) + 1
-        loserDataSource = `winner-${dataSourceBase}-${dataSourceBase + 1}`
-      }
-      console.log(`当前选手data-source: ${currentPlayerInfo.dataSource}, 对手data-source: ${opponentPlayerInfo.dataSource}, 失败者data-source: ${loserDataSource}`)
-    }
-  }
-  
-  if (!opponent) {
-    console.error('找不到对手')
+  if (!player) {
+    console.error('[handleWinnerGroupRound1] 找不到选手信息')
     return
   }
   
-  // 胜者组第一轮不清空位置 - 保持选手姓名显示，但改变颜色表示已完成比赛
-  winnerRound1Players.forEach(playerInfo => {
-    if (playerInfo.name === player.name || playerInfo.name === opponent.name) {
-      const htmlElement = playerInfo.element as HTMLElement
+  // 找到胜者组第一轮中的对手
+  const currentTournament = tournamentStore.getTournamentById(tournamentStore.currentTournamentId || 0)
+  if (!currentTournament) {
+    console.error('[handleWinnerGroupRound1] 找不到当前比赛信息')
+    return
+  }
+  
+  // 等待DOM更新
+  await nextTick()
+  await new Promise(resolve => setTimeout(resolve, 50))
+  
+  // 查找当前选手在胜者组第一轮中的位置
+  // 通过查找包含该选手名称的.member元素，且该元素包含data-player-id的子元素
+  let currentPlayerElement: HTMLElement | null = null
+  let currentPosition: number | null = null
+  
+  // 遍历所有胜者组第一轮的位置（1-16）
+  for (let pos = 1; pos <= 16; pos++) {
+    const player1Id = (pos - 1) * 2 + 1
+    const player2Id = (pos - 1) * 2 + 2
+    
+    // 查找包含这些选手ID的元素
+    const player1Element = document.querySelector(`[data-player-id="${player1Id}"]`) as HTMLElement
+    const player2Element = document.querySelector(`[data-player-id="${player2Id}"]`) as HTMLElement
+    
+    if (player1Element || player2Element) {
+      // 向上查找包含选手名称的.member元素
+      const searchElement = player1Element || player2Element
+      let current: HTMLElement | null = searchElement.parentElement
       
-      // 改变颜色表示已完成比赛 - 使用和初赛一样的样式
-      if (playerInfo.name === player.name) {
-        // 当前选手的颜色（根据result决定胜者或败者颜色）
-        if (result === 'win') {
-          // 胜者颜色（绿色）
-          htmlElement.style.backgroundColor = '#f0f9eb'
-          htmlElement.style.borderColor = '#16a34a'
-          htmlElement.style.color = '#15803d'
-        } else {
-          // 败者颜色（红色）
-          htmlElement.style.backgroundColor = '#fef2f2'
-          htmlElement.style.borderColor = '#dc2626'
-          htmlElement.style.color = '#dc2626'
+      // 向上查找找到.member元素
+      for (let i = 0; i < 4 && current; i++) {
+        const memberElement = current.querySelector('.member') as HTMLElement
+        if (memberElement) {
+          const memberText = memberElement.textContent?.trim()
+          // 检查这个member元素是否包含当前选手的名称
+          if (memberText === player.name) {
+            currentPlayerElement = memberElement
+            currentPosition = pos
+            break
+          }
         }
-      } else {
-        // 对手的颜色（与当前选手相反）
-        if (result === 'win') {
-          // 对手是败者（红色）
-          htmlElement.style.backgroundColor = '#fef2f2'
-          htmlElement.style.borderColor = '#dc2626'
-          htmlElement.style.color = '#dc2626'
-        } else {
-          // 对手是胜者（绿色）
-          htmlElement.style.backgroundColor = '#f0f9eb'
-          htmlElement.style.borderColor = '#16a34a'
-          htmlElement.style.color = '#15803d'
+        current = current.parentElement
+      }
+      
+      if (currentPlayerElement && currentPosition) break
+    }
+  }
+  
+  if (!currentPlayerElement || !currentPosition) {
+    console.error(`[handleWinnerGroupRound1] 找不到当前选手 ${player.name} 在胜者组第一轮中的位置`)
+    ElMessage.error('找不到当前选手在胜者组第一轮中的位置')
+    return
+  }
+  
+  console.log(`[handleWinnerGroupRound1] 找到当前选手 ${player.name} 在位置 ${currentPosition}`)
+  
+  // 根据位置确定对手
+  // 胜者1和胜者2配对，胜者3和胜者4配对，等等
+  let opponentPosition: number
+  if (currentPosition % 2 === 1) {
+    // 奇数位置（1,3,5...）的对手是下一个偶数位置
+    opponentPosition = currentPosition + 1
+  } else {
+    // 偶数位置（2,4,6...）的对手是前一个奇数位置
+    opponentPosition = currentPosition - 1
+  }
+  
+  // 查找对手元素
+  const opponentPlayer1Id = (opponentPosition - 1) * 2 + 1
+  const opponentPlayer2Id = (opponentPosition - 1) * 2 + 2
+  const opponentPlayer1Element = document.querySelector(`[data-player-id="${opponentPlayer1Id}"]`) as HTMLElement
+  const opponentPlayer2Element = document.querySelector(`[data-player-id="${opponentPlayer2Id}"]`) as HTMLElement
+  
+  let opponentElement: HTMLElement | null = null
+  if (opponentPlayer1Element || opponentPlayer2Element) {
+    const searchElement = opponentPlayer1Element || opponentPlayer2Element
+    let current: HTMLElement | null = searchElement.parentElement
+    
+    for (let i = 0; i < 4 && current; i++) {
+      const memberElement = current.querySelector('.member') as HTMLElement
+      if (memberElement) {
+        const memberText = memberElement.textContent?.trim()
+        // 检查这个member元素是否包含选手名称（不是"胜者X"）
+        if (memberText && !memberText.includes('胜者') && !memberText.includes('败者') && memberText !== `胜者${opponentPosition}`) {
+          opponentElement = memberElement
+          break
         }
       }
-      htmlElement.style.fontWeight = 'bold'
-      htmlElement.style.padding = '4px 8px'
-      htmlElement.style.borderRadius = '4px'
-      htmlElement.style.borderWidth = '2px'
-      htmlElement.style.opacity = '1'
+      current = current.parentElement
     }
-  })
+  }
+  
+  if (!opponentElement) {
+    console.error(`[handleWinnerGroupRound1] 找不到对手元素，对手位置: ${opponentPosition}`)
+    ElMessage.error('找不到对手信息')
+    return
+  }
+  
+  const opponentName = opponentElement.textContent?.trim()
+  if (!opponentName) {
+    console.error('[handleWinnerGroupRound1] 对手元素没有文本内容')
+    return
+  }
+  
+  const opponent = currentTournament.players.find((p: any) => p.name === opponentName)
+  if (!opponent) {
+    console.error(`[handleWinnerGroupRound1] 找不到对手选手信息: ${opponentName}`)
+    ElMessage.error('找不到对手选手信息')
+    return
+  }
+  
+  console.log(`[handleWinnerGroupRound1] 找到对手: ${opponent.name}，当前选手位置: ${currentPosition}，对手位置: ${opponentPosition}`)
+  
+  // 计算配对组的data-source（用于失败者进入败者组第二轮）
+  const pairIndex = Math.floor((currentPosition - 1) / 2) // 配对组索引（0-7）
+  const dataSourceBase = pairIndex * 2 + 1
+  const loserDataSource = `winner-${dataSourceBase}-${dataSourceBase + 1}`
+  
+  // 胜者组第一轮不清空位置 - 保持选手姓名显示，但改变颜色表示已完成比赛
+  // 更新当前选手元素
+  if (result === 'win') {
+    // 胜者颜色（绿色）
+    currentPlayerElement.style.backgroundColor = '#f0f9eb'
+    currentPlayerElement.style.borderColor = '#16a34a'
+    currentPlayerElement.style.color = '#15803d'
+  } else {
+    // 败者颜色（红色）
+    currentPlayerElement.style.backgroundColor = '#fef2f2'
+    currentPlayerElement.style.borderColor = '#dc2626'
+    currentPlayerElement.style.color = '#dc2626'
+  }
+  currentPlayerElement.style.fontWeight = 'bold'
+  currentPlayerElement.style.padding = '4px 8px'
+  currentPlayerElement.style.borderRadius = '4px'
+  currentPlayerElement.style.borderWidth = '2px'
+  currentPlayerElement.style.opacity = '1'
+  
+  // 更新对手元素
+  if (result === 'win') {
+    // 对手是败者（红色）
+    opponentElement.style.backgroundColor = '#fef2f2'
+    opponentElement.style.borderColor = '#dc2626'
+    opponentElement.style.color = '#dc2626'
+  } else {
+    // 对手是胜者（绿色）
+    opponentElement.style.backgroundColor = '#f0f9eb'
+    opponentElement.style.borderColor = '#16a34a'
+    opponentElement.style.color = '#15803d'
+  }
+  opponentElement.style.fontWeight = 'bold'
+  opponentElement.style.padding = '4px 8px'
+  opponentElement.style.borderRadius = '4px'
+  opponentElement.style.borderWidth = '2px'
+  opponentElement.style.opacity = '1'
   
   // 根据比赛逻辑计算正确的位置
-  // 选手1-2 → 胜者1，选手3-4 → 胜者2，选手5-6 → 胜者3，选手7-8 → 胜者4
-  // 选手9-10 → 胜者5，选手11-12 → 胜者6，选手13-14 → 胜者7，选手15-16 → 胜者8
-  // 选手17-18 → 胜者9，选手19-20 → 胜者10，选手21-22 → 胜者11，选手23-24 → 胜者12
-  // 选手25-26 → 胜者13，选手27-28 → 胜者14，选手29-30 → 胜者15，选手31-32 → 胜者16
-  
-  const winnerPosition = Math.ceil((currentPlayerIndex + 1) / 2) // 配对组的位置
+  // 胜者组第一轮配对：胜者1和胜者2 → 胜者组第二轮胜者1，胜者3和胜者4 → 胜者组第二轮胜者2，等等
+  // 胜利者进入胜者组第二轮的位置 = Math.ceil(配对中较小位置 / 2)
+  const minPosition = Math.min(currentPosition, opponentPosition)
+  const winnerPosition = Math.ceil(minPosition / 2) // 配对组在第二轮的位置（1-8）
   
   // 胜者组第一轮的失败者根据预赛小组编号进入败者组第二轮（使用新的映射规则）
   // 现在通过 moveToLoserGroupByGroup 函数根据预赛小组编号自动处理
@@ -3661,15 +4072,24 @@ const handleWinnerGroupRound1 = (playerId: number, result: 'win' | 'lose') => {
     }
     
     // 映射规则：胜者组第一轮的data-source → 败者组第二轮的胜者框data-source
+    // 根据用户要求：
+    // 胜者1和胜者2的失败者 → 败者组第二轮胜者2
+    // 胜者3和胜者4的失败者 → 败者组第二轮胜者4
+    // 胜者5和胜者6的失败者 → 败者组第二轮胜者6
+    // 胜者7和胜者8的失败者 → 败者组第二轮胜者8
+    // 胜者9和胜者10的失败者 → 败者组第二轮胜者10
+    // 胜者11和胜者12的失败者 → 败者组第二轮胜者12
+    // 胜者13和胜者14的失败者 → 败者组第二轮胜者14
+    // 胜者15和胜者16的失败者 → 败者组第二轮胜者16
     const mapping: { [key: string]: string } = {
-      'winner-1-2': 'winner-5',   // 胜者1和胜者2的失败者 → 败者组第二轮中胜者2选手框内（winner-5）
-      'winner-3-4': 'winner-6',   // 胜者3和胜者4的失败者 → 败者组第二轮中胜者4选手框内（winner-6）
-      'winner-5-6': 'winner-7',   // 胜者5和胜者6的失败者 → 败者组第二轮中胜者6选手框内（winner-7）
-      'winner-7-8': 'winner-8',   // 胜者7和胜者8的失败者 → 败者组第二轮中胜者8选手框内（winner-8）
-      'winner-9-10': 'winner-1', // 胜者9和胜者10的失败者 → 败者组第二轮中胜者10选手框内（winner-1）
-      'winner-11-12': 'winner-2', // 胜者11和胜者12的失败者 → 败者组第二轮中胜者12选手框内（winner-2）
-      'winner-13-14': 'winner-3', // 胜者13和胜者14的失败者 → 败者组第二轮中胜者14选手框内（winner-3）
-      'winner-15-16': 'winner-4'  // 胜者15和胜者16的失败者 → 败者组第二轮中胜者16选手框内（winner-4）
+      'winner-1-2': 'winner-2',   // 胜者1和胜者2的失败者 → 败者组第二轮中胜者2选手框内
+      'winner-3-4': 'winner-4',   // 胜者3和胜者4的失败者 → 败者组第二轮中胜者4选手框内
+      'winner-5-6': 'winner-6',   // 胜者5和胜者6的失败者 → 败者组第二轮中胜者6选手框内
+      'winner-7-8': 'winner-8',   // 胜者7和胜者8的失败者 → 败者组第二轮中胜者8选手框内
+      'winner-9-10': 'winner-10', // 胜者9和胜者10的失败者 → 败者组第二轮中胜者10选手框内
+      'winner-11-12': 'winner-12', // 胜者11和胜者12的失败者 → 败者组第二轮中胜者12选手框内
+      'winner-13-14': 'winner-14', // 胜者13和胜者14的失败者 → 败者组第二轮中胜者14选手框内
+      'winner-15-16': 'winner-16'  // 胜者15和胜者16的失败者 → 败者组第二轮中胜者16选手框内
     }
     
     const result = mapping[dataSource] || null
@@ -3953,16 +4373,18 @@ const handleLoserGroupRound1 = (playerId: number, result: 'win' | 'lose') => {
           // 尝试找到对应的 DOM 元素
           const opponentElement = document.querySelector(`.loser-match[data-source="${opponentDataSource}"]`)
           opponent = candidatePlayer
-          console.log(`[handleLoserGroupRound1] ✅ 通过映射表找到对手: ${opponent.name} (data-source: ${opponentDataSource})`)
-          
-          // 如果对手不在列表中，添加到列表
-          if (!loserRound1Players.find(p => p.name === opponent.name)) {
-            loserRound1Players.push({
-              name: opponent.name,
-              player: opponent,
-              element: opponentElement || currentPlayerInfo?.element || document.createElement('div'),
-              dataSource: opponentDataSource
-            })
+          if (opponent) {
+            console.log(`[handleLoserGroupRound1] ✅ 通过映射表找到对手: ${opponent.name} (data-source: ${opponentDataSource})`)
+            
+            // 如果对手不在列表中，添加到列表
+            if (!loserRound1Players.find(p => p.name === opponent!.name)) {
+              loserRound1Players.push({
+                name: opponent.name,
+                player: opponent,
+                element: opponentElement || currentPlayerInfo?.element || document.createElement('div'),
+                dataSource: opponentDataSource
+              })
+            }
           }
         }
       }
@@ -4259,16 +4681,42 @@ const handleLoserGroupRound2 = (playerId: number, result: 'win' | 'lose') => {
   if (currentPlayerInfo) {
     console.log(`[handleLoserGroupRound2] 当前选手${player.name}的位置: ${currentPlayerInfo.position}, data-source: ${currentPlayerInfo.dataSource}`)
     
-    // 确定对手：同一位置内的另一个选手框
-    // 如果当前选手在 loser-round2-X，对手在 winner-X
-    // 如果当前选手在 winner-X，对手在 loser-round2-X
+    // 确定对手：根据用户要求的配对规则
+    // 败者1和胜者10互为对手，败者3和胜者12互为对手，败者5和胜者14互为对手，败者7和胜者16互为对手
+    // 败者9和胜者2互为对手，败者11和胜者4互为对手，败者13和胜者6互为对手，败者15和胜者8互为对手
     let opponentDataSource: string | null = null
-    if (currentPlayerInfo.dataSource.startsWith('loser-round2-')) {
-      // 当前选手在败者框，对手在胜者框
-      opponentDataSource = `winner-${currentPlayerInfo.position}`
-    } else if (currentPlayerInfo.dataSource.startsWith('winner-')) {
-      // 当前选手在胜者框，对手在败者框
-      opponentDataSource = `loser-round2-${currentPlayerInfo.position}`
+    if (currentPlayerInfo.dataSource && currentPlayerInfo.dataSource.startsWith('loser-round2-')) {
+      // 当前选手在败者框，根据配对规则找到对应的胜者框
+      const match = currentPlayerInfo.dataSource.match(/loser-round2-(\d+)/)
+      if (match) {
+        const loserPosition = parseInt(match[1])
+        // 配对规则映射：败者1→胜者10, 败者3→胜者12, 败者5→胜者14, 败者7→胜者16
+        // 败者9→胜者2, 败者11→胜者4, 败者13→胜者6, 败者15→胜者8
+        const winnerPositionMap: { [key: number]: number } = {
+          1: 10, 3: 12, 5: 14, 7: 16,
+          9: 2, 11: 4, 13: 6, 15: 8
+        }
+        const winnerPosition = winnerPositionMap[loserPosition]
+        if (winnerPosition) {
+          opponentDataSource = `winner-${winnerPosition}`
+        }
+      }
+    } else if (currentPlayerInfo.dataSource && currentPlayerInfo.dataSource.startsWith('winner-')) {
+      // 当前选手在胜者框，根据配对规则找到对应的败者框
+      const match = currentPlayerInfo.dataSource.match(/winner-(\d+)/)
+      if (match) {
+        const winnerPosition = parseInt(match[1])
+        // 反向映射：胜者10→败者1, 胜者12→败者3, 胜者14→败者5, 胜者16→败者7
+        // 胜者2→败者9, 胜者4→败者11, 胜者6→败者13, 胜者8→败者15
+        const loserPositionMap: { [key: number]: number } = {
+          10: 1, 12: 3, 14: 5, 16: 7,
+          2: 9, 4: 11, 6: 13, 8: 15
+        }
+        const loserPosition = loserPositionMap[winnerPosition]
+        if (loserPosition) {
+          opponentDataSource = `loser-round2-${loserPosition}`
+        }
+      }
     }
     
     console.log(`[handleLoserGroupRound2] 对手应该在data-source: ${opponentDataSource}`)
@@ -4461,21 +4909,51 @@ const handleWinnerGroupRound2 = (playerId: number, result: 'win' | 'lose') => {
   })
   
   // 找到当前选手的对手
-  const currentPlayerIndex = winnerRound2Players.findIndex(p => p.name === player.name)
+  // 根据用户要求的配对规则：
+  // 胜者1和胜者3互为对手（position 1和3）
+  // 胜者5和胜者7互为对手（position 5和7）
+  // 胜者9和胜者11互为对手（position 9和11）
+  // 胜者13和胜者15互为对手（position 13和15）
+  const currentPlayerInfo = winnerRound2Players.find(p => p.name === player.name)
   let opponent: Player | null = null
   
-  if (currentPlayerIndex !== -1) {
-    let opponentIndex = -1
-    if (currentPlayerIndex % 2 === 0) {
-      // 偶数位置（0,2,4...）的对手是下一个位置
-      opponentIndex = currentPlayerIndex + 1
-    } else {
-      // 奇数位置（1,3,5...）的对手是前一个位置
-      opponentIndex = currentPlayerIndex - 1
+  if (currentPlayerInfo) {
+    const currentDataSource = currentPlayerInfo.dataSource
+    const getRound2Position = (dataSource: string | null): number | null => {
+      if (!dataSource) return null
+      const match = dataSource.match(/winner-round2-(\d+)/)
+      return match ? parseInt(match[1]) : null
     }
     
-    if (opponentIndex >= 0 && opponentIndex < winnerRound2Players.length) {
-      opponent = winnerRound2Players[opponentIndex].player
+    const currentPosition = getRound2Position(currentDataSource)
+    if (currentPosition) {
+      // 根据配对规则确定对手位置
+      let opponentPosition: number | null = null
+      if (currentPosition === 1) {
+        opponentPosition = 3  // 胜者1的对手是胜者3
+      } else if (currentPosition === 3) {
+        opponentPosition = 1  // 胜者3的对手是胜者1
+      } else if (currentPosition === 5) {
+        opponentPosition = 7  // 胜者5的对手是胜者7
+      } else if (currentPosition === 7) {
+        opponentPosition = 5  // 胜者7的对手是胜者5
+      } else if (currentPosition === 9) {
+        opponentPosition = 11  // 胜者9的对手是胜者11
+      } else if (currentPosition === 11) {
+        opponentPosition = 9  // 胜者11的对手是胜者9
+      } else if (currentPosition === 13) {
+        opponentPosition = 15  // 胜者13的对手是胜者15
+      } else if (currentPosition === 15) {
+        opponentPosition = 13  // 胜者15的对手是胜者13
+      }
+      
+      if (opponentPosition) {
+        const opponentDataSource = `winner-round2-${opponentPosition}`
+        const opponentInfo = winnerRound2Players.find(p => p.dataSource === opponentDataSource)
+        if (opponentInfo) {
+          opponent = opponentInfo.player
+        }
+      }
     }
   }
   
@@ -4526,9 +5004,7 @@ const handleWinnerGroupRound2 = (playerId: number, result: 'win' | 'lose') => {
   })
   
   // 获取当前选手和对手在胜者组第二轮中的data-source和位置
-  const currentPlayerInfo = winnerRound2Players.find(p => p.name === player.name)
   const opponentPlayerInfo = winnerRound2Players.find(p => p.name === opponent.name)
-  const currentPlayerDataSource = currentPlayerInfo?.dataSource || null
   const opponentPlayerDataSource = opponentPlayerInfo?.dataSource || null
   
   // 根据data-source确定在胜者组第二轮的位置（1-8）
@@ -4538,7 +5014,7 @@ const handleWinnerGroupRound2 = (playerId: number, result: 'win' | 'lose') => {
     return match ? parseInt(match[1]) : null
   }
   
-  const currentPosition = getRound2Position(currentPlayerDataSource)
+  const currentPosition = getRound2Position(currentPlayerInfo?.dataSource || null)
   const opponentPosition = getRound2Position(opponentPlayerDataSource)
   
   // 根据新规则确定胜者组第三轮位置和败者组位置
@@ -4549,18 +5025,18 @@ const handleWinnerGroupRound2 = (playerId: number, result: 'win' | 'lose') => {
   const getRound3PositionAndLoserTarget = (position1: number | null, position2: number | null): { round3Position: number, loserTarget: string, loserRound2Target: string } | null => {
     if (!position1 || !position2) return null
     
-    // 确定配对关系
-    if ((position1 === 1 && position2 === 2) || (position1 === 2 && position2 === 1)) {
-      // 胜者1和胜者3（winner-round2-1和winner-round2-2）
+    // 确定配对关系（修正：按照用户要求的配对规则）
+    if ((position1 === 1 && position2 === 3) || (position1 === 3 && position2 === 1)) {
+      // 胜者1和胜者3（winner-round2-1和winner-round2-3）
       return { round3Position: 1, loserTarget: 'winner-round4-right-2', loserRound2Target: 'winner-23' } // 败者组第四轮胜者23，败者组第二轮胜者23
-    } else if ((position1 === 3 && position2 === 4) || (position1 === 4 && position2 === 3)) {
-      // 胜者5和胜者7（winner-round2-3和winner-round2-4）
+    } else if ((position1 === 5 && position2 === 7) || (position1 === 7 && position2 === 5)) {
+      // 胜者5和胜者7（winner-round2-5和winner-round2-7）
       return { round3Position: 2, loserTarget: 'winner-round4-right-1', loserRound2Target: 'winner-22' } // 败者组第四轮胜者22，败者组第二轮胜者22
-    } else if ((position1 === 5 && position2 === 6) || (position1 === 6 && position2 === 5)) {
-      // 胜者9和胜者11（winner-round2-5和winner-round2-6）
+    } else if ((position1 === 9 && position2 === 11) || (position1 === 11 && position2 === 9)) {
+      // 胜者9和胜者11（winner-round2-9和winner-round2-11）
       return { round3Position: 3, loserTarget: 'winner-round3-right-4', loserRound2Target: 'winner-25' } // 败者组第四轮胜者25，败者组第二轮胜者25
-    } else if ((position1 === 7 && position2 === 8) || (position1 === 8 && position2 === 7)) {
-      // 胜者13和胜者15（winner-round2-7和winner-round2-8）
+    } else if ((position1 === 13 && position2 === 15) || (position1 === 15 && position2 === 13)) {
+      // 胜者13和胜者15（winner-round2-13和winner-round2-15）
       return { round3Position: 4, loserTarget: 'winner-round3-right-2', loserRound2Target: 'winner-24' } // 败者组第四轮胜者24，败者组第二轮胜者24
     }
     return null
@@ -4632,12 +5108,12 @@ const handleWinnerGroupRound2 = (playerId: number, result: 'win' | 'lose') => {
       ElMessage.success(`${player.name} 晋级胜者组第三轮第${round3Position}位，${opponent.name} 进入败者组第四轮`)
     }
   } else {
-    // 失败者进入败者组第二轮的指定位置
-    moveLoserToRound2Target(player, loserRound2Target)
+    // 失败者进入败者组第四轮的指定位置（当失败者选择失败时，也应该进入败者组第四轮）
+    moveLoserToRound4Target(player, loserTarget)
     
     // 胜利者进入胜者组第三轮
     moveToWinnerGroupRound3(opponent, round3Position)
-    ElMessage.success(`${opponent.name} 晋级胜者组第三轮第${round3Position}位，${player.name} 进入败者组第二轮`)
+    ElMessage.success(`${opponent.name} 晋级胜者组第三轮第${round3Position}位，${player.name} 进入败者组第四轮`)
   }
 }
 
@@ -4675,21 +5151,41 @@ const handleWinnerGroupRound3 = (playerId: number, result: 'win' | 'lose') => {
   })
   
   // 找到当前选手的对手
-  const currentPlayerIndex = winnerRound3Players.findIndex(p => p.name === player.name)
+  // 根据用户要求的配对规则：
+  // 胜者1和胜者5互为对手（position 1和5）
+  // 胜者9和胜者13互为对手（position 9和13）
+  const currentPlayerInfo = winnerRound3Players.find(p => p.name === player.name)
   let opponent: Player | null = null
   
-  if (currentPlayerIndex !== -1) {
-    let opponentIndex = -1
-    if (currentPlayerIndex % 2 === 0) {
-      // 偶数位置（0,2,4...）的对手是下一个位置
-      opponentIndex = currentPlayerIndex + 1
-    } else {
-      // 奇数位置（1,3,5...）的对手是前一个位置
-      opponentIndex = currentPlayerIndex - 1
+  if (currentPlayerInfo) {
+    const currentDataSource = currentPlayerInfo.dataSource
+    const getRound3Position = (dataSource: string | null): number | null => {
+      if (!dataSource) return null
+      const match = dataSource.match(/winner-round3-(\d+)/)
+      return match ? parseInt(match[1]) : null
     }
     
-    if (opponentIndex >= 0 && opponentIndex < winnerRound3Players.length) {
-      opponent = winnerRound3Players[opponentIndex].player
+    const currentPosition = getRound3Position(currentDataSource)
+    if (currentPosition) {
+      // 根据配对规则确定对手位置
+      let opponentPosition: number | null = null
+      if (currentPosition === 1) {
+        opponentPosition = 5  // 胜者1的对手是胜者5
+      } else if (currentPosition === 5) {
+        opponentPosition = 1  // 胜者5的对手是胜者1
+      } else if (currentPosition === 9) {
+        opponentPosition = 13  // 胜者9的对手是胜者13
+      } else if (currentPosition === 13) {
+        opponentPosition = 9  // 胜者13的对手是胜者9
+      }
+      
+      if (opponentPosition) {
+        const opponentDataSource = `winner-round3-${opponentPosition}`
+        const opponentInfo = winnerRound3Players.find(p => p.dataSource === opponentDataSource)
+        if (opponentInfo) {
+          opponent = opponentInfo.player
+        }
+      }
     }
   }
   
@@ -4739,24 +5235,79 @@ const handleWinnerGroupRound3 = (playerId: number, result: 'win' | 'lose') => {
     }
   })
   
-  // 计算正确的位置 - 根据配对关系确定第四轮位置
-  const winnerPosition = Math.ceil((currentPlayerIndex + 1) / 2) // 配对组的位置
-  const loserPosition = Math.ceil((currentPlayerIndex + 1) / 2) // 败者组位置 - 与胜者组第三轮配对对应
+  // 根据配对关系确定第四轮位置和败者组第六轮位置
+  // 胜者1和胜者5 → 胜利→胜者组第四轮半决赛1，失败→败者组第六轮胜者27
+  // 胜者9和胜者13 → 胜利→胜者组第四轮半决赛2，失败→败者组第六轮胜者26
+  const getRound3Position = (dataSource: string | null): number | null => {
+    if (!dataSource) return null
+    const match = dataSource.match(/winner-round3-(\d+)/)
+    return match ? parseInt(match[1]) : null
+  }
+  
+  const getRound4PositionAndLoserTarget = (position1: number | null, position2: number | null): { round4Position: number, loserTarget: string } | null => {
+    if (!position1 || !position2) return null
+    
+    if ((position1 === 1 && position2 === 5) || (position1 === 5 && position2 === 1)) {
+      // 胜者1和胜者5
+      return { round4Position: 1, loserTarget: 'winner-round6-27' } // 败者组第六轮胜者27
+    } else if ((position1 === 9 && position2 === 13) || (position1 === 13 && position2 === 9)) {
+      // 胜者9和胜者13
+      return { round4Position: 2, loserTarget: 'winner-round6-26' } // 败者组第六轮胜者26
+    }
+    return null
+  }
+  
+  const currentPosition = getRound3Position(currentPlayerInfo?.dataSource || null)
+  const opponentInfo = winnerRound3Players.find(p => p.name === opponent.name)
+  const opponentPosition = getRound3Position(opponentInfo?.dataSource || null)
+  
+  const matchInfo = getRound4PositionAndLoserTarget(currentPosition, opponentPosition)
+  if (!matchInfo) {
+    console.error('无法确定配对关系')
+    return
+  }
+  
+  const { round4Position, loserTarget } = matchInfo
+  
+  // 移动失败者到败者组第六轮的指定位置
+  const moveLoserToRound6Target = (loser: Player, targetDataSource: string) => {
+    console.log(`移动失败者${loser.name}到败者组第六轮位置: ${targetDataSource}`)
+    const targetSelector = `[data-source="${targetDataSource}"]`
+    const targetElement = document.querySelector(targetSelector) as HTMLElement
+    
+    if (targetElement) {
+      targetElement.textContent = loser.name
+      targetElement.style.backgroundColor = '#fff7ed'
+      targetElement.style.borderColor = '#ea580c'
+      targetElement.style.color = '#ea580c'
+      targetElement.style.fontWeight = 'bold'
+      targetElement.style.padding = '4px 8px'
+      targetElement.style.borderRadius = '4px'
+      targetElement.style.borderWidth = '2px'
+      targetElement.style.opacity = '1'
+      console.log(`✅ 选手${loser.name}已移动到${targetDataSource}`)
+      return true
+    } else {
+      console.error(`❌ 未找到目标位置: ${targetSelector}`)
+      return false
+    }
+  }
   
   if (result === 'win') {
     // 胜利者进入胜者组第四轮 - 使用计算的位置
-    moveToWinnerGroupRound4(player, winnerPosition)
+    moveToWinnerGroupRound4(player, round4Position)
     
-    // 失败者进入败者组第四轮中的对应位置
-    moveToWinnerPositionInLoserRound4(opponent, loserPosition)
-    ElMessage.success(`${player.name} 晋级胜者组第四轮第${winnerPosition}位，${opponent.name} 进入败者组第四轮`)
+    // 失败者进入败者组第六轮的指定位置
+    if (moveLoserToRound6Target(opponent, loserTarget)) {
+      ElMessage.success(`${player.name} 晋级胜者组第四轮第${round4Position}位（半决赛${round4Position}），${opponent.name} 进入败者组第六轮`)
+    }
   } else {
-    // 失败者进入败者组第四轮中的对应位置
-    moveToWinnerPositionInLoserRound4(player, loserPosition)
+    // 失败者进入败者组第六轮的指定位置
+    moveLoserToRound6Target(player, loserTarget)
     
     // 胜利者进入胜者组第四轮 - 使用计算的位置
-    moveToWinnerGroupRound4(opponent, winnerPosition)
-    ElMessage.success(`${opponent.name} 晋级胜者组第四轮第${winnerPosition}位，${player.name} 进入败者组第四轮`)
+    moveToWinnerGroupRound4(opponent, round4Position)
+    ElMessage.success(`${opponent.name} 晋级胜者组第四轮第${round4Position}位（半决赛${round4Position}），${player.name} 进入败者组第六轮`)
   }
 }
 
@@ -4897,16 +5448,92 @@ const updatePlayerBox = (playerId: number, player: Player, type: 'winner' | 'los
   }
 }
 
-// 移动胜者到胜者组第一轮（使用data-source直接定位）
-const moveToWinnerGroupRound1 = (player: Player, position: number) => {
+// 移动胜者到胜者组第一轮（通过DOM结构定位）
+const moveToWinnerGroupRound1 = async (player: Player, position: number) => {
   console.log(`正在查找胜者组第一轮的胜者${position}位置...`)
   
   // 根据位置查找对应的胜者框
   // 胜者组第一轮的位置映射：胜者1-2, 胜者3-4, 胜者5-6, ..., 胜者31-32
   const player1Id = (position - 1) * 2 + 1
   const player2Id = (position - 1) * 2 + 2
-  const targetSelector = `[data-source="winner-${player1Id}-${player2Id}"]`
-  const targetElement = document.querySelector(targetSelector) as HTMLElement
+  
+  // 方法1：通过包含对应选手ID的元素向上查找
+  // 找到包含选手1或选手2的元素，然后向上查找包含"胜者X"的元素
+  let targetElement: HTMLElement | null = null
+  
+  // 使用重试机制，最多重试3次
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt > 0) {
+      await nextTick()
+      // 等待一小段时间让 DOM 更新
+      await new Promise(resolve => setTimeout(resolve, 100))
+    }
+    
+    // 方法1：通过选手ID查找父元素
+    const player1Element = document.querySelector(`[data-player-id="${player1Id}"]`) as HTMLElement
+    const player2Element = document.querySelector(`[data-player-id="${player2Id}"]`) as HTMLElement
+    
+    if (player1Element || player2Element) {
+      // 向上查找包含"胜者X"的元素（胜者组第一轮）
+      // DOM结构：<li><div class="member">胜者1</div><ul><li><div data-player-id="1">...</div></li></ul></li>
+      const searchElement = player1Element || player2Element
+      let current: HTMLElement | null = searchElement.parentElement // li
+      
+      // 向上查找3层：li -> ul -> li -> div.member (胜者X)
+      for (let i = 0; i < 3 && current; i++) {
+        current = current.parentElement
+        if (current) {
+          // 在当前层级查找包含"胜者X"的.member元素
+          const winnerText = `胜者${position}`
+          const memberElements = current.querySelectorAll('.member')
+          
+          for (const member of Array.from(memberElements)) {
+            const text = member.textContent?.trim()
+            if (text === winnerText) {
+              // 验证这个元素是否包含对应的选手ID
+              const hasPlayer1 = member.parentElement?.querySelector(`[data-player-id="${player1Id}"]`)
+              const hasPlayer2 = member.parentElement?.querySelector(`[data-player-id="${player2Id}"]`)
+              
+              if (hasPlayer1 || hasPlayer2) {
+                targetElement = member as HTMLElement
+                break
+              }
+            }
+          }
+          
+          if (targetElement) break
+        }
+      }
+      
+      if (targetElement) break
+    }
+    
+    // 方法2：直接通过文本内容和DOM结构查找（备用方法）
+    if (!targetElement) {
+      const winnerText = `胜者${position}`
+      const allMembers = document.querySelectorAll('.winners-bracket .member')
+      
+      for (const member of Array.from(allMembers)) {
+        const text = member.textContent?.trim()
+        // 查找包含"胜者X"文本的元素
+        if (text === winnerText) {
+          // 检查这个元素的父元素是否包含对应的选手ID
+          const parent = member.parentElement
+          if (parent) {
+            const hasPlayer1 = parent.querySelector(`[data-player-id="${player1Id}"]`)
+            const hasPlayer2 = parent.querySelector(`[data-player-id="${player2Id}"]`)
+            
+            if (hasPlayer1 || hasPlayer2) {
+              targetElement = member as HTMLElement
+              break
+            }
+          }
+        }
+      }
+    }
+    
+    if (targetElement) break
+  }
   
   if (targetElement) {
     targetElement.textContent = player.name
@@ -4918,13 +5545,27 @@ const moveToWinnerGroupRound1 = (player: Player, position: number) => {
     targetElement.style.borderRadius = '4px'
     targetElement.style.borderWidth = '2px'
     targetElement.style.opacity = '1'
-    console.log(`胜者 ${player.name} 已移动到胜者组第一轮第${position}位 (${targetSelector})`)
+    console.log(`✅ 胜者 ${player.name} 已移动到胜者组第一轮第${position}位`)
+    
+    // 更新 matchState
+    matchState.value.winnerGroupMatches.set(player.id, { group: 'winner', round: 1, position: position })
   } else {
-    console.warn(`未找到胜者组第一轮的胜者${position}位置: ${targetSelector}`)
+    console.error(`❌ 未找到胜者组第一轮的胜者${position}位置`)
     // 输出调试信息
     console.log('调试信息:')
-    console.log('- 查找的选择器:', targetSelector)
-    console.log('- 所有data-source元素:', document.querySelectorAll('[data-source]'))
+    console.log('- 位置:', position)
+    console.log('- 计算出的 player1Id:', player1Id, 'player2Id:', player2Id)
+    console.log('- 选手1元素:', document.querySelector(`[data-player-id="${player1Id}"]`))
+    console.log('- 选手2元素:', document.querySelector(`[data-player-id="${player2Id}"]`))
+    
+    // 尝试查找所有包含"胜者"的元素
+    const allWinnerElements = document.querySelectorAll('.winners-bracket .member')
+    console.log('- 所有胜者组元素:', Array.from(allWinnerElements).slice(0, 20).map(el => ({
+      textContent: el.textContent?.trim(),
+      className: el.className
+    })))
+    
+    ElMessage.error(`无法找到胜者组第一轮第${position}位，请检查对阵图是否正确加载`)
   }
 }
 

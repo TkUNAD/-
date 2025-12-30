@@ -208,7 +208,6 @@ const getRankType = (index: number) => {
 
 onMounted(() => {
   tournamentStore.loadFromLocalStorage()
-  playerStore.loadFromLocalStorage()
 })
 </script>
 

@@ -204,7 +204,6 @@
     {"type": "line", "params": {"x1": 645, "y1": 478, "x2": 645, "y2": 498, "color": "#000000", "strokeWidth": 1}},
     {"type": "line", "params": {"x1": 645, "y1": 420, "x2": 645, "y2": 440, "color": "#000000", "strokeWidth": 1}},
     {"type": "line", "params": {"x1": 561, "y1": 420, "x2": 645, "y2": 420, "color": "#000000", "strokeWidth": 1}},
-    {"type": "line", "params": {"x1": 561, "y1": 498, "x2": 645, "y2": 498, "color": "#000000", "strokeWidth": 1}},
     {"type": "line", "params": {"x1": 561, "y1": 680, "x2": 645, "y2": 680, "color": "#000000", "strokeWidth": 1}},
     {"type": "line", "params": {"x1": 542, "y1": 498, "x2": 542, "y2": 515, "color": "#000000", "strokeWidth": 1}},
     {"type": "line", "params": {"x1": 542, "y1": 590, "x2": 542, "y2": 610, "color": "#000000", "strokeWidth": 1}},

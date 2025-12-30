@@ -377,3 +377,4 @@ const container2 = document.querySelector('.loser-round-2-item-2')
 
 
 
+

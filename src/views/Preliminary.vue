@@ -66,17 +66,22 @@ const startPreliminary = () => {
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
-    tournamentStore.initializePreliminaryMatches(playerStore.players)
+    if (!tournamentStore.currentTournamentId) {
+      ElMessage.error('请先创建比赛')
+      return
+    }
+    tournamentStore.initializePreliminaryMatches(tournamentStore.currentTournamentId)
     ElMessage.success('预赛已开始')
   }).catch(() => {})
 }
 
 // 获取小组内的比赛
 const getGroupMatches = (groupId: number) => {
+  if (!currentTournament.value) return []
   const groupPlayers = playerStore.getGroupPlayers(groupId)
   const playerIds = groupPlayers.map(p => p.id)
   
-  return tournamentStore.matches.filter(match => 
+  return currentTournament.value.matches.filter((match: Match) => 
     match.round === 0 && 
     match.player1Id && playerIds.includes(match.player1Id) &&
     match.player2Id && playerIds.includes(match.player2Id)
@@ -96,15 +101,25 @@ const updateMatchResult = (match: Match) => {
     return
   }
   
-  tournamentStore.updateMatchResult(match.id, match.score1, match.score2)
+  if (!tournamentStore.currentTournamentId) {
+    ElMessage.error('请先创建比赛')
+    return
+  }
+  
+  tournamentStore.updateMatchResult(tournamentStore.currentTournamentId, match.id, match.score1, match.score2)
   ElMessage.success('比赛结果已更新')
 }
 
 // 完成预赛
 const finishPreliminary = () => {
+  if (!currentTournament.value) {
+    ElMessage.error('请先创建比赛')
+    return
+  }
+  
   // 检查是否所有比赛都已完成
-  const unfinishedMatches = tournamentStore.matches.filter(
-    m => m.round === 0 && m.winnerId === undefined
+  const unfinishedMatches = currentTournament.value.matches.filter(
+    (m: Match) => m.round === 0 && m.winnerId === undefined
   )
   
   if (unfinishedMatches.length > 0) {
@@ -117,7 +132,11 @@ const finishPreliminary = () => {
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
-    const qualifiedPlayers = tournamentStore.getPreliminaryResults(playerStore.players)
+    if (!tournamentStore.currentTournamentId) {
+      ElMessage.error('请先创建比赛')
+      return
+    }
+    const qualifiedPlayers = tournamentStore.getPreliminaryResults(tournamentStore.currentTournamentId)
     ElMessage.success(`预赛已结束，共有 ${qualifiedPlayers.length} 名选手晋级`)
   }).catch(() => {})
 }
