@@ -28,3 +28,7 @@ coverage
 server/data/*.db
 server/data/*.db-shm
 server/data/*.db-wal
+
+# Large design files
+*.fig
+Mob/duizhentu.fig
